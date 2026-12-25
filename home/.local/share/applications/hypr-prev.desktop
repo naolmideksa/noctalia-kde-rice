@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr prev
+Exec=noctalia msg media previous
+NoDisplay=true

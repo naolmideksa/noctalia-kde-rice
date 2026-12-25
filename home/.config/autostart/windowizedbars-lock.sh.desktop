@@ -1,0 +1,6 @@
+[Desktop Entry]
+Exec=@HOME@/.config/old-autostart-scripts/windowizedbars-lock.sh
+Icon=application-x-executable-script
+Name=windowizedbars-lock.sh
+Type=Application
+X-KDE-AutostartScript=true

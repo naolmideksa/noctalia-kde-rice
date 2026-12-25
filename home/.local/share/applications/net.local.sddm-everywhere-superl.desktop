@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=SDDM Greeter (Super+L)
+Exec=@HOME@/.local/bin/sddm-lock
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true

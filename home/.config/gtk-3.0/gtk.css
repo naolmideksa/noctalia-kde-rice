@@ -1,0 +1,76 @@
+/* Hide client-side decoration header bars and title buttons */
+headerbar,
+.titlebar,
+window-decoration,
+.csd-decoration,
+.window-controls,
+.titlebutton,
+.decoration-button,
+.ssd,
+.window-decorations {
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    display: none !important;
+}
+
+.titlebutton,
+.window-control-button,
+.decoration-button,
+.csd-button {
+    display: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+
+window headerbar {
+    border: none !important;
+    box-shadow: none !important;
+}
+@import 'colors.css';
+/* no-shadows */
+decoration, decoration:backdrop, window.csd, window.csd:backdrop {
+  box-shadow: none;
+  margin: 0;
+}
+
+/* square-corners — force flat on everything */
+window,
+window.csd,
+window decoration,
+decoration,
+decoration:backdrop,
+.window-decoration,
+.csd-decoration,
+.titlebar,
+headerbar,
+.default-titlebar,
+.adw-window,
+.default-toast {
+  border-radius: 0 !important;
+}
+/* Flat top corners */
+decoration,
+window.csd,
+window.csd decoration,
+window.solid-csd {
+    border-radius: 0 !important;
+}
+
+/* NAOL-SQUARE-GTK-TOP-CORNERS */
+window,
+window.background,
+window.csd,
+window.background.csd,
+window.solid-csd,
+.window-frame,
+.window-frame:backdrop,
+headerbar,
+headerbar.background,
+.titlebar,
+.csd .titlebar {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}

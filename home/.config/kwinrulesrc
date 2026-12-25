@@ -1,0 +1,11 @@
+[General]
+Order=windowized-bars
+
+[windowized-bars]
+Description=Titlebars on every window
+decorationpolicy=server
+decorationpolicyrule=2
+noborder=false
+types=33
+wmclass=.*
+wmclassmatch=3

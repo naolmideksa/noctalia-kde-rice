@@ -1,0 +1,7 @@
+[Unit]
+StartLimitIntervalSec=0
+Conflicts=noctalia-dodge-dock-hide.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/noctalia msg config-set dock.auto_hide false

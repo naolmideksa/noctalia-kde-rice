@@ -1,0 +1,5 @@
+[KNotification][Plugin_DBus]
+Enabled=false
+
+[KNotification][Plugin_LibNotify]
+Enabled=false

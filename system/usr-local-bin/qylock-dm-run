@@ -1,0 +1,83 @@
+#!/bin/bash
+# Qylock Display Manager wrapper
+# ly handles auto-login (invisible infrastructure)
+# Qylock is what you see for authentication
+#
+# Boot: ly auto-logs in -> Hyprland starts (no greeter visible)
+# Logout: Qylock fullscreen -> enter password -> back to Hyprland
+# Super+L: Qylock session lock
+
+export HOME=@HOME@
+export USER=@USER@
+export LOGNAME=@USER@
+export XDG_RUNTIME_DIR=/run/user/1000
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Hyprland
+export QT_QPA_PLATFORM=wayland
+
+# Clean IPC files
+rm -f /tmp/qylock-password.txt /tmp/qylock-password-response.txt /tmp/qylock-auth-result.txt
+
+while true; do
+    echo "[qylock-dm] Launching Hyprland..."
+    Hyprland
+    HYPRLAND_EXIT=$?
+
+    echo "[qylock-dm] Hyprland exited with code $HYPRLAND_EXIT"
+
+    if [ $HYPRLAND_EXIT -eq 0 ]; then
+        # Normal logout - show Qylock
+        rm -f /tmp/qylock-password.txt /tmp/qylock-password-response.txt /tmp/qylock-auth-result.txt
+
+        export QS_THEME="material-you-dark"
+        export QS_THEME_PATH="@HOME@/.local/share/quickshell-lockscreen/themes/material-you-dark"
+        export QML2_IMPORT_PATH="@HOME@/.local/share/quickshell-lockscreen/imports"
+        export QML_XHR_ALLOW_FILE_READ="1"
+        export QYLOCK_PASSWORD_FILE="/tmp/qylock-password.txt"
+        export QYLOCK_RESPONSE_FILE="/tmp/qylock-password-response.txt"
+        export QYLOCK_RESULT_FILE="/tmp/qylock-auth-result.txt"
+        export QYLOCK_USERNAME="@USER@"
+        export QYLOCK_SESSION_CMD="Hyprland"
+
+        echo "[qylock-dm] Showing Qylock login..."
+        quickshell -p @HOME@/.local/share/quickshell-lockscreen/lock_shell_greeter_dm.qml &
+        QYLOCK_PID=$!
+
+        # Wait for auth result (10 minutes)
+        TIMEOUT=600
+        ELAPSED=0
+        AUTH_SUCCESS=false
+        while [ $ELAPSED -lt $TIMEOUT ]; do
+            if [ -f /tmp/qylock-auth-result.txt ]; then
+                RESULT=$(cat /tmp/qylock-auth-result.txt 2>/dev/null)
+                if echo "$RESULT" | grep -q '"success": true'; then
+                    AUTH_SUCCESS=true
+                    break
+                else
+                    echo "[qylock-dm] Auth failed, restarting Qylock..."
+                    kill $QYLOCK_PID 2>/dev/null
+                    wait $QYLOCK_PID 2>/dev/null
+                    rm -f /tmp/qylock-auth-result.txt
+                    break
+                fi
+            fi
+            if ! kill -0 $QYLOCK_PID 2>/dev/null; then
+                break
+            fi
+            sleep 1
+            ELAPSED=$((ELAPSED + 1))
+        done
+
+        kill $QYLOCK_PID 2>/dev/null
+        wait $QYLOCK_PID 2>/dev/null || true
+
+        if [ "$AUTH_SUCCESS" = "true" ]; then
+            echo "[qylock-dm] Auth successful, back to Hyprland..."
+            continue
+        fi
+    fi
+
+    # Exit to ly (auto-login will restart Hyprland)
+    echo "[qylock-dm] Exiting to ly..."
+    exit 1
+done

@@ -1,0 +1,13 @@
+[Unit]
+Description=Noctalia desktop shell
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/noctalia
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

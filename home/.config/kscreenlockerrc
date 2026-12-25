@@ -1,0 +1,8 @@
+[Daemon]
+Autolock=false
+Timeout=0
+
+[Greeter][Wallpaper][org.kde.image][General]
+FillMode=1
+Image=file://@HOME@/Pictures/mywallpaper.jpg
+PreviewImage=file://@HOME@/Pictures/mywallpaper.jpg

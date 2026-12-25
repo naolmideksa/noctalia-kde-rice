@@ -1,0 +1,12 @@
+
+/* NAOL-FLAT-CAMERA-CORNERS */
+window.csd,
+window.background.csd,
+window.solid-csd,
+window.csd decoration,
+window.background.csd decoration,
+window.solid-csd decoration {
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+    --window-radius: 0px;
+}

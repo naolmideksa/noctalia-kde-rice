@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Show the SDDM greeter first, then suspend. If SDDM rejects the handoff,
+# do not suspend; the KDE lock should remain in place instead.
+set -euo pipefail
+"$HOME/.local/bin/sddm-lock"
+sleep 2
+exec systemctl suspend

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr bright-up
+Exec=noctalia msg brightness-up
+NoDisplay=true

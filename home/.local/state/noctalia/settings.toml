@@ -1,0 +1,381 @@
+config_version = 20
+
+[audio]
+enable_overdrive = true
+
+[bar.default]
+background_opacity = 0.0
+capsule = true
+capsule_border_width = 0.0
+capsule_padding = 10.0
+capsule_thickness = 1.0
+center = [ "workspaces" ]
+compositor_blur = false
+end = [ "media", "tray", "notifications", "network", "brightness", "volume", "battery", "session" ]
+font_family = "Adwaita Sans"
+font_weight = 600
+layer = "auto"
+margin_ends = 0
+padding = 15
+panel_overlap = 0
+radius = 25
+radius_bottom_left = 12
+radius_bottom_right = 12
+radius_top_left = 0
+radius_top_right = 0
+reserve_space = false
+shadow = false
+show_on_workspace_switch = false
+start = [ "launcher", "clock", "spacer_1", "group:g1", "weather", "active_window" ]
+thickness = 25
+widget_spacing = 10
+
+    [[bar.default.capsule_group]]
+    accordion = true
+    accordion_direction = "end"
+    border = "#948D92"
+    border_width = 1.5
+    enabled = true
+    fill = "surface_container"
+    id = "g1"
+    members = [ "temp", "cpu", "ram" ]
+    opacity = 1.0
+    padding = 10.0
+
+[control_center]
+sidebar = "full"
+
+    [control_center.calendar]
+    show_events_card = false
+
+[dock]
+auto_hide = true
+auto_hide_reveal_delay_ms = 0
+background_opacity = 0.0
+compositor_blur = false
+cross_axis_padding = 0
+enabled = true
+icon_size = 75
+inactive_opacity = 0.9999999776482582
+item_spacing = 0
+launcher_custom_image = "@HOME@/Pictures/cachyos-linux.svg"
+launcher_icon = "align-box-center-middle-filled"
+launcher_position = "start"
+main_axis_padding = 100
+pinned = [
+    "org.gnome.Nautilus",
+    "kitty",
+    "google-chrome",
+    "com.visualstudio.code",
+    "com.jetbrains.IntelliJ-IDEA-Community",
+    "com.spotify.Client",
+    "org.onlyoffice.desktopeditors",
+    "org.mozilla.Thunderbird",
+    "org.telegram.desktop"
+]
+radius = 0
+radius_bottom_right = 0
+reserve_space = false
+shadow = false
+show_dots = true
+smart_auto_hide = false
+
+[location]
+address = ""
+auto_locate = true
+
+[lockscreen]
+blur_intensity = 0.0
+grace_period_seconds = 10
+tint_intensity = 0.0
+transition = []
+wallpaper = "@HOME@/Pictures/mywallpaper.jpg"
+
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = [
+    "lockscreen-login-box@FALLBACK",
+    "lockscreen-login-box@WAYLAND-1",
+    "lockscreen-login-box@eDP-1",
+    "lockscreen-widget-0000000000000001",
+    "lockscreen-widget-0000000000000002",
+    "lockscreen-widget-0000000000000003"
+]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@FALLBACK"]
+    box_height = 196.0
+    box_width = 720.0
+    cx = 960.0
+    cy = 898.0
+    output = "FALLBACK"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@FALLBACK".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = false
+
+    [lockscreen_widgets.widget."lockscreen-login-box@WAYLAND-1"]
+    box_height = 196.0
+    box_width = 720.0
+    cx = 640.0
+    cy = 538.0
+    output = "WAYLAND-1"
+    placement_height = 720.0
+    placement_width = 1280.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@WAYLAND-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = false
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 720.0
+    cx = 984.0001220703125
+    cy = 958.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = false
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+    box_height = 240.0
+    box_width = 592.0
+    cx = 960.0000610351562
+    cy = 228.00001525878906
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+        background_opacity = 0.0
+        background_radius = 14
+        clock_style = "digital"
+        format = "{:%I:%M}"
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000002]
+    box_height = 32.0
+    box_width = 256.0
+    cx = 960.0000610351562
+    cy = 332.0000305175781
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000002.settings]
+        background = false
+        center_text = true
+        clock_style = "digital"
+        font_family = "Adwaita Sans"
+        format = "{:%a %d %b %y }"
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000003]
+    box_height = 96.0
+    box_width = 128.0
+    cx = 960.0000610351562
+    cy = 740.0000610351562
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "media_player"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000003.settings]
+        background = false
+        color = "on_surface"
+        hide_when_no_media = true
+        layout = "vertical"
+        shadow = false
+
+[shell]
+font_family = "Adwaita Sans"
+password_style = "random"
+
+    [shell.launcher]
+    pinned = [ "org.gnome.Nautilus", "kitty", "firefox" ]
+
+    [shell.panel]
+    control_center_placement = "floating"
+    open_near_click_control_center = true
+    transparency_mode = "glass"
+
+    [shell.screenshot]
+    confirm_region = true
+    copy_to_clipboard = true
+    directory = "@HOME@/Pictures"
+    save_to_file = true
+
+    [[shell.session.actions]]
+    action = "lock"
+    command = "qdbus6 org.freedesktop.ScreenSaver /ScreenSaver Lock"
+    label = "Lock"
+
+    [[shell.session.actions]]
+    action = "logout"
+    command = "qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout"
+    label = "Log out"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    command = "qdbus6 org.freedesktop.ScreenSaver /ScreenSaver Lock && sleep 2 && systemctl suspend"
+    label = "Lock & Sleep"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    label = "Restart"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    label = "Shut down"
+    variant = "destructive"
+
+[system.monitor]
+gpu_poll_seconds = 11
+
+[theme]
+builtin = "Ayu"
+community_palette = "Osaka jade"
+mode = "dark"
+source = "builtin"
+sync_color_scheme = false
+
+[wallpaper.default]
+path = "@HOME@/Pictures/mywallpaper.jpg"
+
+[wallpaper.last]
+path = "@HOME@/Pictures/mywallpaper.jpg"
+
+[wallpaper.monitors.eDP-1]
+path = "@HOME@/Pictures/mywallpaper.jpg"
+
+[widget.active_window]
+anchor = true
+display = "icon_only"
+max_length = 35
+min_length = 0
+
+[widget.brightness]
+color = "secondary"
+
+[widget.clock]
+anchor = true
+capsule_border = "tertiary"
+capsule_border_width = 0.0
+capsule_padding = 15
+capsule_radius = "auto"
+color = "secondary"
+font_family = "Google Sans"
+font_scale = 1.05
+font_weight = 700
+format = "{:%I:%M %p  %a  %d %b %Y}"
+icon_color = "secondary"
+
+[widget.launcher]
+capsule_border = "primary"
+capsule_border_width = 1.5
+capsule_padding = 10
+color = "primary"
+font_family = "icomoon"
+font_scale = 1.05
+icon_color = "primary"
+scale = 1.1
+
+[widget.media]
+album_art_only = true
+
+[widget.network]
+color = "secondary"
+
+[widget.notifications]
+icon_color = "on_secondary_container"
+
+[widget.session]
+capsule_border = "on_error_container"
+capsule_border_width = 1.5
+capsule_padding = 15
+icon_color = "on_error_container"
+
+[widget.tray]
+capsule_border = "#948D92"
+capsule_border_width = 1.5
+capsule_padding = 15
+
+[widget.volume]
+color = "secondary"
+
+[widget.weather]
+capsule_border = "#3C8111"
+capsule_border_width = 0.0
+color = "on_secondary_container"
+
+[widget.workspaces]
+active_pill_size = 2.5
+capsule = false
+capsule_border = "on_surface_variant"
+capsule_border_width = 0.0
+capsule_padding = 15
+empty_color = "on_error_container"
+focused_output_only = true
+font_scale = 0.8
+inactive_pill_size = 1.5

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Window Move Logger - tails the log file
+LOG_FILE="/tmp/window-moves.log"
+
+echo "Window Move Logger - watching $LOG_FILE (Ctrl+C to quit)"
+echo "Format: timestamp | event | class | caption | x,y w×h | desktops"
+echo "---"
+
+# Create file if not exists
+touch "$LOG_FILE"
+
+# Tail with line numbers
+tail -f -n 50 "$LOG_FILE"

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""
+Qylock Greetd Greeter — Makes Qylock (Quickshell) the login greeter on logout.
+Speaks the greetd IPC protocol and launches quickshell with Qylock QML UI.
+Uses file-based IPC between Python greeter and QML for password exchange.
+"""
+
+import socket
+import struct
+import json
+import os
+import sys
+import subprocess
+import glob
+import time
+
+SOCKET_PATH = "/run/greetd-*.sock"
+PASSWORD_FILE = "/tmp/qylock-password.txt"
+RESPONSE_FILE = "/tmp/qylock-password-response.txt"
+RESULT_FILE = "/tmp/qylock-auth-result.txt"
+QUICKSHELL_QML = "@HOME@/.local/share/quickshell-lockscreen/lock_shell_greeter.qml"
+QUICKSHELL_IMPORTS = "@HOME@/.local/share/quickshell-lockscreen/imports"
+THEME_PATH = "@HOME@/.local/share/quickshell-lockscreen/themes/material-you-dark"
+
+# Clean up IPC files
+for f in [PASSWORD_FILE, RESPONSE_FILE, RESULT_FILE]:
+    try:
+        os.unlink(f)
+    except FileNotFoundError:
+        pass
+
+greetd_sock = None
+
+
+def send_greetd(msg_dict):
+    payload = json.dumps(msg_dict).encode("utf-8")
+    header = struct.pack("=I", len(payload))
+    greetd_sock.sendall(header + payload)
+
+
+def recv_exact(sock, n):
+    data = b""
+    while len(data) < n:
+        chunk = sock.recv(n - len(data))
+        if not chunk:
+            raise ConnectionError("greetd connection closed")
+        data += chunk
+    return data
+
+
+def recv_greetd():
+    global greetd_sock
+    header = recv_exact(greetd_sock, 4)
+    msg_len = struct.unpack("=I", header)[0]
+    payload = recv_exact(greetd_sock, msg_len)
+    return json.loads(payload.decode("utf-8"))
+
+
+def wait_for_password(timeout=120):
+    start = time.time()
+    while time.time() - start < timeout:
+        if os.path.exists(RESPONSE_FILE):
+            try:
+                with open(RESPONSE_FILE, "r") as f:
+                    content = f.read().strip()
+                os.unlink(RESPONSE_FILE)
+                return content
+            except (IOError, OSError):
+                pass
+        time.sleep(0.1)
+    return None
+
+
+def write_result(success, message=""):
+    try:
+        with open(RESULT_FILE, "w") as f:
+            json.dump({"success": success, "message": message}, f)
+    except IOError:
+        pass
+
+
+def main():
+    global greetd_sock
+
+    greetd_sock_path = os.environ.get("GREETD_SOCK")
+    if not greetd_sock_path:
+        matches = glob.glob("/run/greetd-*.sock")
+        if matches:
+            greetd_sock_path = matches[0]
+        else:
+            print("ERROR: No greetd socket found", file=sys.stderr)
+            sys.exit(1)
+
+    greetd_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    greetd_sock.connect(greetd_sock_path)
+
+    username = os.environ.get("QYLOCK_USERNAME", "") or os.environ.get("USER", "@USER@")
+
+    # Step 1: create_session
+    send_greetd({"type": "create_session", "username": username})
+
+    # Step 2: handle auth loop
+    while True:
+        try:
+            msg = recv_greetd()
+        except ConnectionError:
+            print("ERROR: greetd connection closed", file=sys.stderr)
+            sys.exit(1)
+
+        msg_type = msg.get("type")
+
+        if msg_type == "success":
+            break
+        elif msg_type == "error":
+            print(f"ERROR: {msg.get('error_type')}: {msg.get('description')}", file=sys.stderr)
+            write_result(False, msg.get("description", "Authentication failed"))
+            sys.exit(1)
+        elif msg_type == "auth_message":
+            auth_type = msg.get("auth_message_type", "visible")
+            if auth_type == "visible":
+                send_greetd({"type": "post_auth_message_response", "response": username})
+            elif auth_type == "secret":
+                env = os.environ.copy()
+                env["QS_THEME"] = "material-you-dark"
+                env["QS_THEME_PATH"] = THEME_PATH
+                env["QML2_IMPORT_PATH"] = f"{QUICKSHELL_IMPORTS}:{env.get('QML2_IMPORT_PATH', '')}"
+                env["QML_XHR_ALLOW_FILE_READ"] = "1"
+                env["QYLOCK_PASSWORD_FILE"] = PASSWORD_FILE
+                env["QYLOCK_RESPONSE_FILE"] = RESPONSE_FILE
+                env["QYLOCK_RESULT_FILE"] = RESULT_FILE
+
+                proc = subprocess.Popen(
+                    ["quickshell", "-p", QUICKSHELL_QML],
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+
+                password = wait_for_password()
+
+                if password is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                    print("ERROR: No password provided", file=sys.stderr)
+                    write_result(False, "No password provided")
+                    sys.exit(1)
+
+                send_greetd({"type": "post_auth_message_response", "response": password})
+            else:
+                send_greetd({"type": "post_auth_message_response"})
+
+    # Step 3: start session
+    session_cmd = os.environ.get("QYLOCK_SESSION_CMD", "Hyprland")
+    send_greetd({
+        "type": "start_session",
+        "cmd": [session_cmd],
+        "env": [
+            "XDG_SESSION_TYPE=wayland",
+            "XDG_CURRENT_DESKTOP=Hyprland",
+            "QT_QPA_PLATFORM=wayland",
+        ],
+    })
+
+    write_result(True, "Authentication successful")
+
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

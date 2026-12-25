@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr clipboard
+Exec=noctalia msg panel-toggle clipboard
+NoDisplay=true

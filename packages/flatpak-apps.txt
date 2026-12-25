@@ -1,0 +1,5 @@
+com.jetbrains.IntelliJ-IDEA-Community
+com.spotify.Client
+com.visualstudio.code
+org.gnome.Snapshot
+org.onlyoffice.desktopeditors

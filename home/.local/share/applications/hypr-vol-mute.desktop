@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr vol-mute
+Exec=noctalia msg volume-mute
+NoDisplay=true

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr launcher
+Exec=noctalia msg panel-toggle launcher
+NoDisplay=true

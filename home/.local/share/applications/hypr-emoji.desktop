@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr emoji
+Exec=noctalia msg panel-toggle launcher /emo
+NoDisplay=true

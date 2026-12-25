@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr settings
+Exec=noctalia msg settings-toggle
+NoDisplay=true

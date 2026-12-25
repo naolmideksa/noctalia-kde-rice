@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Requests a normal, graceful Plasma logout. SDDM should reappear after the
+# session closes. This closes applications; unsaved work can be lost.
+set -u
+
+for qdbus in qdbus6 qdbus-qt6 qdbus; do
+    if command -v "$qdbus" >/dev/null 2>&1; then
+        exec "$qdbus" org.kde.ksmserver /KSMServer logout 0 0 1
+    fi
+done
+
+# Fallback that does not require the qdbus command-line client.
+exec dbus-send --session --print-reply \
+    --dest=org.kde.ksmserver /KSMServer \
+    org.kde.KSMServerInterface.logout int32:0 int32:0 int32:1

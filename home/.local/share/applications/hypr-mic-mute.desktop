@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr mic-mute
+Exec=noctalia msg mic-mute
+NoDisplay=true

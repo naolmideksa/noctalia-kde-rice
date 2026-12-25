@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""
+Window Tracker CLI - Real-time window position monitor for KWin (KDE Plasma Wayland)
+Tracks all windows and their coordinates, highlights overlaps with bar/dock zones.
+"""
+
+import json
+import subprocess
+import sys
+import time
+import os
+from dataclasses import dataclass
+from typing import List, Optional
+
+# Zone definitions (matching noctalia-dodge script)
+BAR_HEIGHT = 26
+DOCK_HEIGHT = 64
+DOCK_MARGIN = 0
+
+
+@dataclass
+class Window:
+    uuid: str
+    caption: str
+    resource_class: str
+    resource_name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    minimized: bool
+    skip_taskbar: bool
+    on_all_desktops: bool
+    desktops: List[str]
+    desktop_file: str
+    pid: int
+    layer: int
+
+    @property
+    def frame_geometry(self):
+        return (self.x, self.y, self.width, self.height)
+
+    def overlaps_rect(self, rect_x, rect_y, rect_w, rect_h):
+        """Check if window overlaps with a rectangle."""
+        return (self.x < rect_x + rect_w and
+                self.x + self.width > rect_x and
+                self.y < rect_y + rect_h and
+                self.y + self.height > rect_y)
+
+    def touches_bar(self, screen_x, screen_y, screen_w):
+        bar_rect = (screen_x, screen_y, screen_w, BAR_HEIGHT)
+        return self.overlaps_rect(*bar_rect)
+
+    def touches_dock(self, screen_x, screen_y, screen_w, screen_h):
+        dock_top = screen_y + screen_h - DOCK_MARGIN - DOCK_HEIGHT
+        dock_rect = (screen_x, dock_top, screen_w, DOCK_HEIGHT)
+        return self.overlaps_rect(*dock_rect)
+
+    def is_relevant(self):
+        if self.minimized:
+            return False
+        if self.skip_taskbar:
+            return False
+        if self.layer != 0:  # Only normal windows
+            return False
+        return True
+
+
+@dataclass
+class Screen:
+    name: str
+    x: int
+    y: int
+    width: int
+    height: int
+    scale: float
+
+
+def get_windows() -> List[Window]:
+    """Query KWin for all window info via D-Bus."""
+    try:
+        result = subprocess.run(
+            ['dbus-send', '--session', '--dest=org.kde.KWin',
+             '--print-reply', '/KWin', 'org.kde.KWin.queryWindowInfo'],
+            capture_output=True, text=True, timeout=5
+        )
+        if result.returncode != 0:
+            return []
+
+        # Parse the D-Bus output (simplified - assumes single dict entry per window)
+        # The output is a list of dict entries
+        output = result.stdout
+        windows = []
+        current = {}
+
+        for line in output.split('\n'):
+            line = line.strip()
+            if 'dict entry(' in line:
+                if current and 'uuid' in current:
+                    windows.append(dict_to_window(current))
+                current = {}
+            elif 'string "' in line and 'variant' in line:
+                # Parse: string "key" variant string "value"
+                import re
+                m = re.search(r'string "([^"]+)"\s+variant\s+\w+\s+"([^"]*)"', line)
+                if m:
+                    current[m.group(1)] = m.group(2)
+            elif 'double' in line and 'variant' in line:
+                m = re.search(r'string "([^"]+)"\s+variant\s+double\s+([0-9.-]+)', line)
+                if m:
+                    current[m.group(1)] = float(m.group(2))
+            elif 'int32' in line and 'variant' in line:
+                m = re.search(r'string "([^"]+)"\s+variant\s+int32\s+([0-9-]+)', line)
+                if m:
+                    current[m.group(1)] = int(m.group(2))
+            elif 'boolean' in line and 'variant' in line:
+                m = re.search(r'string "([^"]+)"\s+variant\s+boolean\s+(true|false)', line)
+                if m:
+                    current[m.group(1)] = m.group(1) == 'true'
+            elif 'array [' in line and 'variant' in line and 'string' in line:
+                m = re.search(r'string "([^"]+)"\s+variant\s+array\s+\[\s*(string\s+"[^"]+"\s*,?\s*)*\]', line)
+                if m:
+                    # Simplified - just get the key, values parsed separately
+                    pass
+
+        if current and 'uuid' in current:
+            windows.append(dict_to_window(current))
+
+        return windows
+    except Exception as e:
+        print(f"Error querying windows: {e}", file=sys.stderr)
+        return []
+
+
+def dict_to_window(d: dict) -> Window:
+    return Window(
+        uuid=d.get('uuid', ''),
+        caption=d.get('caption', ''),
+        resource_class=d.get('resourceClass', ''),
+        resource_name=d.get('resourceName', ''),
+        x=d.get('x', 0.0),
+        y=d.get('y', 0.0),
+        width=d.get('width', 0.0),
+        height=d.get('height', 0.0),
+        minimized=d.get('minimized', False),
+        skip_taskbar=d.get('skipTaskbar', False),
+        on_all_desktops=d.get('onAllDesktops', False),
+        desktops=d.get('desktops', []),
+        desktop_file=d.get('desktopFile', ''),
+        pid=d.get('pid', 0),
+        layer=d.get('layer', 0),
+    )
+
+
+def get_screens() -> List[Screen]:
+    """Get screen info from KWin supportInformation."""
+    try:
+        result = subprocess.run(
+            ['dbus-send', '--session', '--dest=org.kde.KWin',
+             '--print-reply', '/KWin', 'org.kde.KWin.supportInformation'],
+            capture_output=True, text=True, timeout=5
+        )
+        screens = []
+        if result.returncode == 0:
+            output = result.stdout
+            # Parse screen info from supportInformation
+            import re
+            screen_blocks = re.findall(r'Screen \d+:.*?(?=Screen \d+:|$)', output, re.DOTALL)
+            for i, block in enumerate(screen_blocks):
+                name_match = re.search(r'Name:\s+(\S+)', block)
+                geom_match = re.search(r'Geometry:\s+([-\d]+),([-\d]+),(\d+)x(\d+)', block)
+                scale_match = re.search(r'Scale:\s+(\d+)', block)
+                if name_match and geom_match:
+                    screens.append(Screen(
+                        name=name_match.group(1),
+                        x=int(geom_match.group(1)),
+                        y=int(geom_match.group(2)),
+                        width=int(geom_match.group(3)),
+                        height=int(geom_match.group(4)),
+                        scale=float(scale_match.group(1)) if scale_match else 1.0
+                    ))
+        return screens
+    except Exception as e:
+        print(f"Error querying screens: {e}", file=sys.stderr)
+        return []
+
+
+def clear_screen():
+    print('\033[2J\033[H', end='')
+
+
+def format_window(w: Window, screens: List[Screen], current_desktop: str) -> List[str]:
+    lines = []
+    relevant = w.is_relevant()
+    on_current = w.on_all_desktops or current_desktop in w.desktops
+
+    # Check collisions
+    bar_hit = False
+    dock_hit = False
+    for s in screens:
+        if w.touches_bar(s.x, s.y, s.width):
+            bar_hit = True
+        if w.touches_dock(s.x, s.y, s.width, s.height):
+            dock_hit = True
+
+    status = []
+    if not relevant:
+        status.append("IRRELEVANT")
+    if not on_current:
+        status.append("OTHER_DESKTOP")
+    if bar_hit:
+        status.append("🔴 BAR_HIT")
+    if dock_hit:
+        status.append("🔵 DOCK_HIT")
+
+    status_str = f" [{', '.join(status)}]" if status else ""
+
+    lines.append(f"  {w.resource_class:20s} | {w.caption[:50]:50s} | {w.x:7.1f},{w.y:7.1f} {w.width:5.0f}x{w.height:5.0f}{status_str}")
+    return lines
+
+
+def main():
+    print("Window Tracker - Monitoring KWin windows (Ctrl+C to quit)")
+    print("=" * 80)
+    print(f"Bar zone:    top {BAR_HEIGHT}px")
+    print(f"Dock zone:   bottom {DOCK_HEIGHT}px")
+    print("=" * 80)
+
+    try:
+        while True:
+            clear_screen()
+            print("Window Tracker - Monitoring KWin windows (Ctrl+C to quit)")
+            print("=" * 80)
+
+            windows = get_windows()
+            screens = get_screens()
+
+            # Get current desktop
+            try:
+                result = subprocess.run(
+                    ['dbus-send', '--session', '--dest=org.kde.KWin',
+                     '--print-reply', '/KWin', 'org.kde.KWin.currentDesktop'],
+                    capture_output=True, text=True, timeout=2
+                )
+                current_desktop = result.stdout.strip().split()[-1] if result.returncode == 0 else ""
+            except:
+                current_desktop = ""
+
+            print(f"Screens: {len(screens)} | Windows: {len(windows)} | Current desktop: {current_desktop}")
+            print("-" * 80)
+
+            for s in screens:
+                print(f"Screen: {s.name} @ {s.x},{s.y} {s.width}x{s.height} (scale={s.scale})")
+                bar_zone = f"  BAR:    y={s.y} to {s.y + BAR_HEIGHT}"
+                dock_top = s.y + s.height - DOCK_MARGIN - DOCK_HEIGHT
+                dock_zone = f"  DOCK:   y={dock_top} to {dock_top + DOCK_HEIGHT}"
+                print(bar_zone)
+                print(dock_zone)
+
+            print("-" * 80)
+
+            relevant_windows = [w for w in windows if w.is_relevant()]
+            for w in relevant_windows:
+                lines = format_window(w, screens, current_desktop)
+                for line in lines:
+                    print(line)
+
+            print("-" * 80)
+            print(f"Relevant windows: {len(relevant_windows)} / {len(windows)} total")
+            print("Legend: 🔴 = overlaps bar zone  |  🔵 = overlaps dock zone")
+
+            time.sleep(0.5)
+
+    except KeyboardInterrupt:
+        print("\nExiting...")
+
+
+if __name__ == '__main__':
+    main()

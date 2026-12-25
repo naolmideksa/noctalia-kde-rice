@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr vol-up
+Exec=noctalia msg volume-up
+NoDisplay=true

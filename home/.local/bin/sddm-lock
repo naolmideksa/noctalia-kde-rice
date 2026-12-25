@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Locks the active logind session, then asks SDDM to show its greeter.
+set -u
+
+if ! command -v dbus-send >/dev/null 2>&1; then
+    echo "sddm-lock: dbus-send is unavailable." >&2
+    exit 1
+fi
+if ! command -v loginctl >/dev/null 2>&1; then
+    echo "sddm-lock: loginctl is unavailable." >&2
+    exit 1
+fi
+
+session_id="${XDG_SESSION_ID:-}"
+seat=""
+if [[ -n "$session_id" ]]; then
+    seat="$(loginctl show-session "$session_id" -p Seat --value 2>/dev/null || true)"
+fi
+if [[ -z "$seat" ]]; then
+    seat="seat0"
+fi
+seat_path="/org/freedesktop/DisplayManager/${seat^}"
+
+# Lock first. If the SDDM handoff fails, the regular session lock remains active.
+if [[ -n "$session_id" ]]; then
+    loginctl lock-session "$session_id" >/dev/null 2>&1 || loginctl lock-session >/dev/null 2>&1 || true
+else
+    loginctl lock-session >/dev/null 2>&1 || true
+fi
+sleep 0.5
+
+# --print-reply is intentional: SDDM has had cases where a no-reply D-Bus
+# call is acknowledged but the greeter switch is not actually performed.
+if ! dbus-send --system --print-reply \
+    --dest=org.freedesktop.DisplayManager \
+    "$seat_path" \
+    org.freedesktop.DisplayManager.Seat.SwitchToGreeter >/dev/null 2>&1; then
+    echo "sddm-lock: SDDM rejected SwitchToGreeter. Your session should remain locked by KDE." >&2
+    exit 1
+fi

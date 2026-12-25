@@ -1,0 +1,8 @@
+[Unit]
+StartLimitIntervalSec=0
+Conflicts=noctalia-dodge-bar-show@%i.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/noctalia msg bar-auto-hide-set on default %i
+ExecStart=/usr/sbin/noctalia msg bar-hide default %i

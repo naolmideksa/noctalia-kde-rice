@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Hypr vol-down
+Exec=noctalia msg volume-down
+NoDisplay=true

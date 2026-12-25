@@ -1,0 +1,13 @@
+{
+    "github.copilot.enable": {
+        "*": false,
+        "plaintext": false,
+        "markdown": false,
+        "scminput": false,
+        "php": false
+    },
+    "editor.inlineSuggest.enabled": false,
+    "editor.autoIndent": "brackets",
+    "security.workspace.trust.untrustedFiles": "open",
+    "explorer.confirmDelete": false
+}
