@@ -1,188 +1,297 @@
 #!/usr/bin/env bash
 # noctalia-kde-rice installer — Naol's KDE + Noctalia setup, as-is.
-# Target: stock CachyOS KDE (Plasma 6.8 Wayland). Arch-based may work.
+# Target: stock CachyOS KDE (Plasma 6.8 Wayland, x86-64-v3 CPU).
 # Usage: ./install.sh [--dry-run] [--yes] [--no-packages] [--no-system]
-#                     [--keep-bloat] [--verify-only]
+#                     [--keep-bloat] [--with-optional] [--verify-only]
+#                     [--config-only --target-home DIR]
+# --config-only deploys configs into DIR only: no packages, bloat, dconf,
+# extensions, systemd, caches or system changes. Safe for testing.
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DRY_RUN=0; ASSUME_YES=0; DO_PACKAGES=1; DO_SYSTEM=1; REMOVE_BLOAT=1; VERIFY_ONLY=0
-for arg in "$@"; do
-  case "$arg" in
+DRY_RUN=0; ASSUME_YES=0; DO_PACKAGES=1; DO_SYSTEM=1; REMOVE_BLOAT=1
+VERIFY_ONLY=0; WITH_OPTIONAL=0; CONFIG_ONLY=0; TARGET_HOME="$HOME"
+while [ $# -gt 0 ]; do
+  case "$1" in
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
     --no-packages) DO_PACKAGES=0 ;;
     --no-system) DO_SYSTEM=0 ;;
     --keep-bloat) REMOVE_BLOAT=0 ;;
+    --with-optional) WITH_OPTIONAL=1 ;;
     --verify-only) VERIFY_ONLY=1 ;;
-    -h|--help) grep '^#' "$0" | head -n 8; exit 0 ;;
-    *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    --config-only) CONFIG_ONLY=1 ;;
+    --target-home) shift; TARGET_HOME="${1:?--target-home needs a directory}" ;;
+    -h|--help) grep '^#' "$0" | head -n 9; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+if [ "$CONFIG_ONLY" = 1 ]; then
+  DO_PACKAGES=0; DO_SYSTEM=0; REMOVE_BLOAT=0
+  [ "$TARGET_HOME" = "$HOME" ] && { echo "--config-only requires --target-home DIR (not your real HOME)" >&2; exit 2; }
+fi
+if [ "$EUID" -eq 0 ] && [ "$CONFIG_ONLY" = 0 ]; then
+  echo "Do not run as root/sudo. Run as your user; sudo is called where needed." >&2; exit 2
+fi
 
-TS="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$HOME/.local/share/noctalia-kde-rice-backup-$TS"
+TS="$(date +%Y%m%d-%H%M%S)-$$"
+BACKUP_DIR="$TARGET_HOME/.local/share/noctalia-kde-rice-backup-$TS"
+MANIFEST="$BACKUP_DIR/manifest.tsv"
+FAILURES=()
 LOG() { printf '[rice] %s\n' "$*"; }
+FAIL() { FAILURES+=("$*"); LOG "FAILED: $*"; }
 RUN() { if [ "$DRY_RUN" = 1 ]; then printf '[dry-run] %s\n' "$*"; else "$@"; fi; }
 confirm() {
   [ "$ASSUME_YES" = 1 ] && return 0
   [ "$DRY_RUN" = 1 ] && return 0
+  [ "$CONFIG_ONLY" = 1 ] && return 0
   read -r -p "$1 [y/N] " ans; [[ "$ans" =~ ^[Yy]$ ]]
 }
+read_list() { grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$1" 2>/dev/null; }
 
 verify() {
   local fail=0
   check() { if eval "$2" >/dev/null 2>&1; then LOG "OK   $1"; else LOG "FAIL $1"; fail=1; fi; }
-  check "Noctalia settings"        "test -f ~/.local/state/noctalia/settings.toml"
-  check "Noctalia binary"          "command -v noctalia"
-  check "Dodge KWin script"        "test -d ~/.local/share/kwin/scripts/noctalia-dodge"
-  check "WindowizedBars theme"     "test -d ~/.local/share/aurorae/themes/WindowizedBars"
-  check "Hotkeys daemon"           "test -x ~/.config/windowized-hotkeys/hotkeys.py"
-  check "Right-click off (desktop)" "grep -q containmentActionsEnabled=false ~/.config/plasmashellrc"
-  check "Right-click off (titlebar)" "grep -q rightClickMenu=false ~/.config/kwinrc"
-  check "No KDE panel config"      "test -f ~/.config/plasma-org.kde.plasma.desktop-appletsrc"
-  check "Wallpaper"                "test -f ~/Pictures/mywallpaper.jpg"
-  check "Cursor Bibata-Modern-Ice" "test -d ~/.local/share/icons/Bibata-Modern-Ice"
-  check "Fonts (local)"            "test -d ~/.local/share/fonts"
-  check "Noctalia unit enabled"    "systemctl --user is-enabled noctalia.service"
-  check "Hotkeys unit enabled"     "systemctl --user is-enabled windowized-hotkeys.service"
-  check "Lid-close ignore"         "grep -rq HandleLidSwitch=ignore /etc/systemd/logind.conf /etc/systemd/logind.conf.d/ 2>/dev/null"
-  check "SDDM theme"               "test -d /usr/share/sddm/themes/material-you-dark"
-  check "KDE bloat absent (dolphin)" "! pacman -Qq dolphin"
+  check "Noctalia settings"        "test -f '$TARGET_HOME/.local/state/noctalia/settings.toml'"
+  check "Dodge KWin script"        "test -d '$TARGET_HOME/.local/share/kwin/scripts/noctalia-dodge'"
+  check "WindowizedBars theme"     "test -d '$TARGET_HOME/.local/share/aurorae/themes/WindowizedBars'"
+  check "Hotkeys daemon"           "test -x '$TARGET_HOME/.config/windowized-hotkeys/hotkeys.py'"
+  check "Right-click off (desktop)" "grep -q containmentActionsEnabled=false '$TARGET_HOME/.config/plasmashellrc'"
+  check "Right-click off (titlebar)" "grep -q rightClickMenu=false '$TARGET_HOME/.config/kwinrc'"
+  check "No KDE panel containment" "! grep -q 'org.kde.panel' '$TARGET_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc'"
+  check "Wallpaper"                "test -f '$TARGET_HOME/Pictures/mywallpaper.jpg'"
+  check "Earthrise lockscreen"     "test -f '$TARGET_HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/earth.jpg'"
+  check "Cursor Bibata-Modern-Ice" "test -d '$TARGET_HOME/.local/share/icons/Bibata-Modern-Ice'"
+  check "Default file manager Nautilus" "grep -q 'inode/directory=org.gnome.Nautilus.desktop' '$TARGET_HOME/.config/mimeapps.list'"
+  check "No unreplaced placeholders" "! grep -rl '@HOME@\|@USER@' '$TARGET_HOME/.config' '$TARGET_HOME/.local/share/applications' 2>/dev/null | grep -q ."
+  if [ "$CONFIG_ONLY" = 0 ]; then
+    check "Noctalia binary"        "command -v noctalia"
+    check "Noctalia unit enabled"  "systemctl --user is-enabled noctalia.service"
+    check "Hotkeys unit enabled"   "systemctl --user is-enabled windowized-hotkeys.service"
+    check "Login shell fish"       "getent passwd '$USER' | grep -q fish"
+    if [ "$DO_SYSTEM" = 1 ]; then
+      check "Lid-close ignore drop-in" "grep -q HandleLidSwitch=ignore /etc/systemd/logind.conf.d/10-lid-ignore.conf"
+      check "SDDM theme"           "test -d /usr/share/sddm/themes/material-you-dark"
+      check "SDDM is display manager" "readlink /etc/systemd/system/display-manager.service | grep -q sddm"
+    fi
+    if [ "$REMOVE_BLOAT" = 1 ]; then
+      check "Dolphin absent"       "! pacman -Qq dolphin"
+      check "Discover absent"      "! pacman -Qq discover"
+      check "Spectacle absent"     "! pacman -Qq spectacle"
+      check "Klassy absent"        "! pacman -Qq klassy"
+    fi
+  fi
   return $fail
 }
-
 if [ "$VERIFY_ONLY" = 1 ]; then verify; exit $?; fi
 
 LOG "Naol's KDE + Noctalia rice installer"
-LOG "Repo: $REPO_DIR  Dry-run: $DRY_RUN"
+LOG "Repo: $REPO_DIR  Target: $TARGET_HOME  Dry-run: $DRY_RUN  Config-only: $CONFIG_ONLY"
 grep -qi cachyos /etc/os-release 2>/dev/null || LOG "WARNING: not CachyOS — packages may differ."
+PLASMA_VER="$(plasmashell --version 2>/dev/null | grep -o '[0-9]*\.[0-9]*' | head -1)"
+case "$PLASMA_VER" in
+  6.8|"") : ;;
+  *) LOG "WARNING: Plasma $PLASMA_VER detected; rice captured on 6.8.4. Lockscreen/KWin pieces may need rebase." ;;
+esac
 confirm "Install the full rice (backup first, packages, configs, system pieces)?" || { LOG "Aborted."; exit 1; }
+LOG "NOTE: run from a TTY or expect to log out/in after; a running Plasma may rewrite configs on logout."
+LOG "Reboot after install for SDDM/lid/group/shell changes."
 
-# ---------- 1. Backup ----------
-LOG "Backing up current config to $BACKUP_DIR"
+# ---------- 1. Manifest backup of everything deploy will touch ----------
+LOG "Backing up to $BACKUP_DIR"
 RUN mkdir -p "$BACKUP_DIR"
-for p in .config/kdeglobals .config/kwinrc .config/kwinrulesrc \
-         .config/kglobalshortcutsrc .config/plasmashellrc \
-         .config/plasma-org.kde.plasma.desktop-appletsrc \
-         .config/kscreenlockerrc .config/autostart .config/systemd/user \
-         .local/state/noctalia/settings.toml .icons/default; do
-  if [ -e "$HOME/$p" ]; then
-    RUN mkdir -p "$BACKUP_DIR/$(dirname "$p")"
-    RUN cp -a "$HOME/$p" "$BACKUP_DIR/$p"
+backup_path() { # $1 = absolute destination path
+  local dest="$1" rel
+  [ "$DRY_RUN" = 1 ] && return 0
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    rel="${dest#/}"
+    mkdir -p "$BACKUP_DIR/files/$(dirname "$rel")"
+    cp -a "$dest" "$BACKUP_DIR/files/$rel" 2>/dev/null || FAIL "backup $dest"
+    printf 'replaced\t%s\n' "$dest" >> "$MANIFEST"
+  else
+    printf 'added\t%s\n' "$dest" >> "$MANIFEST"
   fi
-done
-[ "$DRY_RUN" = 0 ] && echo "$BACKUP_DIR" > "$HOME/.local/share/noctalia-kde-rice-last-backup"
+}
+if [ "$DRY_RUN" = 0 ]; then
+  mkdir -p "$TARGET_HOME/.local/share"
+  (cd "$REPO_DIR/home" && find . \( -type f -o -type l \) -print0) |
+    while IFS= read -r -d '' rel; do backup_path "$TARGET_HOME/${rel#./}"; done
+  backup_path "$TARGET_HOME/.var/app/com.visualstudio.code/config/Code/User/settings.json"
+  backup_path "$TARGET_HOME/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice"
+  if [ "$DO_SYSTEM" = 1 ]; then
+    for p in /etc/sddm.conf.d/10-theme.conf /etc/systemd/logind.conf.d/10-lid-ignore.conf \
+             /usr/share/sddm/themes/material-you-dark /usr/local/bin/code; do backup_path "$p"; done
+  fi
+  if [ "$CONFIG_ONLY" = 0 ] && command -v dconf >/dev/null; then
+    dconf dump /org/gnome/ > "$BACKUP_DIR/dconf-gnome-backup.ini" 2>/dev/null || true
+  fi
+  # First backup pointer is the stock restore point; never overwrite it.
+  [ -f "$TARGET_HOME/.local/share/noctalia-kde-rice-first-backup" ] || \
+    echo "$BACKUP_DIR" > "$TARGET_HOME/.local/share/noctalia-kde-rice-first-backup"
+  echo "$BACKUP_DIR" > "$TARGET_HOME/.local/share/noctalia-kde-rice-last-backup"
+fi
 
 # ---------- 2. Packages ----------
 if [ "$DO_PACKAGES" = 1 ]; then
-  LOG "Installing packages (pacman)…"
-  # explicit minus AUR/foreign = repo packages
-  mapfile -t PKGS < <(comm -23 <(sort "$REPO_DIR/packages/pacman-explicit.txt") \
-                               <(sort "$REPO_DIR/packages/pacman-foreign-aur.txt"))
-  # tailscale/openssh were project access tools, still listed as-is; keep.
-  RUN sudo pacman -S --needed --noconfirm "${PKGS[@]}" || LOG "WARNING: some pacman packages failed (see above)."
-  LOG "Installing AUR packages…"
-  mapfile -t AUR < <(cat "$REPO_DIR/packages/pacman-foreign-aur.txt")
-  if command -v paru >/dev/null; then RUN paru -S --needed --noconfirm "${AUR[@]}" || LOG "WARNING: some AUR packages failed."
-  elif command -v yay >/dev/null; then RUN yay -S --needed --noconfirm "${AUR[@]}" || LOG "WARNING: some AUR packages failed."
-  else LOG "WARNING: no paru/yay — install AUR manually: ${AUR[*]}"; fi
-  LOG "Installing Flatpak apps…"
-  RUN flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-  while read -r app; do [ -n "$app" ] && RUN flatpak install -y flathub "$app"; done \
-    < "$REPO_DIR/packages/flatpak-apps.txt"
+  if [ "$DRY_RUN" = 0 ]; then
+    sudo -v || FAIL "sudo authentication"
+    ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KEEPALIVE=$!
+    trap 'kill $KEEPALIVE 2>/dev/null' EXIT
+  fi
+  LOG "Full system upgrade first (no partial upgrades)…"
+  RUN sudo pacman -Syu --noconfirm || FAIL "pacman -Syu"
+  mapfile -t PKGS < <(comm -23 <(read_list "$REPO_DIR/packages/pacman-explicit.txt" | sort) \
+                               <(read_list "$REPO_DIR/packages/pacman-foreign-aur.txt" | sort))
+  LOG "Installing ${#PKGS[@]} repo packages…"
+  if ! RUN sudo pacman -S --needed --noconfirm "${PKGS[@]}"; then
+    FAIL "core pacman packages"
+    LOG "Core package install failed — aborting before config deploy."
+    exit 1
+  fi
+  if [ "$WITH_OPTIONAL" = 1 ]; then
+    mapfile -t OPT < <(read_list "$REPO_DIR/packages/pacman-optional.txt")
+    RUN sudo pacman -S --needed --noconfirm "${OPT[@]}" || FAIL "optional packages"
+  else
+    LOG "Optional packages skipped (servers/access tools/alt DMs; --with-optional to include)."
+  fi
+  LOG "Hardware/bootloader packages are NOT auto-installed; see packages/pacman-hardware-optional.txt"
+  HELPER=""
+  command -v paru >/dev/null && HELPER=paru
+  [ -z "$HELPER" ] && command -v yay >/dev/null && HELPER=yay
+  if [ -n "$HELPER" ]; then
+    while read -r p; do
+      [ -n "$p" ] && { RUN "$HELPER" -S --needed --noconfirm "$p" || FAIL "AUR package $p"; }
+    done < <(read_list "$REPO_DIR/packages/pacman-foreign-aur.txt")
+  else FAIL "no paru/yay for AUR packages"; fi
+  LOG "Installing Flatpak apps (user scope)…"
+  RUN flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || FAIL "flathub remote"
+  while read -r app; do
+    [ -n "$app" ] && { RUN flatpak install --user -y flathub "$app" || FAIL "flatpak $app"; }
+  done < <(read_list "$REPO_DIR/packages/flatpak-apps.txt")
 fi
 
 # ---------- 3. Remove KDE bloat ----------
 if [ "$REMOVE_BLOAT" = 1 ]; then
-  mapfile -t BLOAT < <(cat "$REPO_DIR/packages/kde-bloat-remove.txt")
-  INSTALLED=()
-  for p in "${BLOAT[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 && INSTALLED+=("$p"); done
-  if [ "${#INSTALLED[@]}" -gt 0 ]; then
-    LOG "KDE bloat to remove: ${INSTALLED[*]}"
-    if confirm "Remove these KDE default apps?"; then
-      RUN sudo pacman -Rns --noconfirm "${INSTALLED[@]}" || LOG "WARNING: bloat removal partially failed (dependencies?)."
+  # Meta packages depend on bloat; remove metas first or pacman refuses all.
+  for meta in plasma-meta kde-applications-meta kde-system-meta kde-utilities-meta \
+              kde-network-meta kde-multimedia-meta kde-graphics-meta kde-education-meta kde-games-meta; do
+    if pacman -Qq "$meta" >/dev/null 2>&1; then
+      LOG "Removing meta package $meta (it pulls KDE bloat back in)…"
+      RUN sudo pacman -Rns --noconfirm "$meta" || FAIL "remove meta $meta"
     fi
-  else LOG "No KDE bloat installed — nothing to remove."; fi
+  done
+  while read -r p; do
+    if [ -n "$p" ] && pacman -Qq "$p" >/dev/null 2>&1; then
+      if confirm "Remove KDE default app: $p?"; then
+        RUN sudo pacman -Rns --noconfirm "$p" || FAIL "remove bloat $p"
+      fi
+    fi
+  done < <(read_list "$REPO_DIR/packages/kde-bloat-remove.txt")
 fi
 
-# ---------- 4. Deploy home/ tree with templating ----------
-LOG "Deploying configs to $HOME (templating @HOME@/@USER@)…"
+# ---------- 4. Deploy home/ tree ----------
+LOG "Deploying configs to $TARGET_HOME (templating @HOME@/@USER@)…"
 if [ "$DRY_RUN" = 1 ]; then
   find "$REPO_DIR/home" -type f | wc -l | xargs echo "[dry-run] files to deploy:"
 else
-  (cd "$REPO_DIR/home" && find . -type d -exec mkdir -p "$HOME/{}" \;)
+  mkdir -p "$TARGET_HOME"
+  (cd "$REPO_DIR/home" && find . -type d -print0) | while IFS= read -r -d '' rel; do
+    mkdir -p "$TARGET_HOME/${rel#./}"
+  done
   (cd "$REPO_DIR/home" && find . -type l -print0) | while IFS= read -r -d '' rel; do
-    ln -sfn "$(readlink "$REPO_DIR/home/$rel")" "$HOME/$rel"
+    dest="$TARGET_HOME/${rel#./}"; mkdir -p "$(dirname "$dest")"
+    [ -d "$dest" ] && [ ! -L "$dest" ] && rm -rf "$dest"
+    ln -sfn "$(readlink "$REPO_DIR/home/$rel")" "$dest"
   done
   (cd "$REPO_DIR/home" && find . -type f -print0) | while IFS= read -r -d '' rel; do
-    mkdir -p "$HOME/$(dirname "$rel")"
-    if grep -Iq . "$REPO_DIR/home/$rel" 2>/dev/null && [ "$(stat -c%s "$REPO_DIR/home/$rel")" -lt 3000000 ]; then
-      sed -e "s|@HOME@|$HOME|g" -e "s|@USER@|$USER|g" "$REPO_DIR/home/$rel" > "$HOME/$rel"
-      chmod --reference="$REPO_DIR/home/$rel" "$HOME/$rel" 2>/dev/null || true
+    src="$REPO_DIR/home/$rel"; dest="$TARGET_HOME/${rel#./}"
+    mkdir -p "$(dirname "$dest")"
+    if grep -Iq -e '@HOME@' -e '@USER@' "$src" 2>/dev/null; then
+      tmp="$(mktemp "$(dirname "$dest")/.rice-tmp.XXXXXX")"
+      sed -e "s|@HOME@|$TARGET_HOME|g" -e "s|@USER@|$USER|g" "$src" > "$tmp"
+      chmod --reference="$src" "$tmp" 2>/dev/null || true
+      mv -f "$tmp" "$dest"
     else
-      cp -a "$REPO_DIR/home/$rel" "$HOME/$rel"
+      cp -a "$src" "$dest"
     fi
   done
+  # User dirs referenced by user-dirs.dirs
+  mkdir -p "$TARGET_HOME"/{Desktop,Documents,Downloads,Music,Pictures,Projects,Videos}
 fi
 
-# GNOME app settings via dconf
-if [ -f "$REPO_DIR/home/.config/dconf/gnome-settings.ini" ] && command -v dconf >/dev/null; then
-  LOG "Loading GNOME (dconf) settings…"
-  if [ "$DRY_RUN" = 0 ]; then
-    sed -e "s|@HOME@|$HOME|g" -e "s|@USER@|$USER|g" \
-      "$REPO_DIR/home/.config/dconf/gnome-settings.ini" | dconf load /org/gnome/ || \
-      LOG "WARNING: dconf load failed."
-  else LOG "[dry-run] dconf load /org/gnome/ < gnome-settings.ini"; fi
+if [ "$CONFIG_ONLY" = 0 ]; then
+  if [ -f "$REPO_DIR/home/.config/dconf/gnome-settings.ini" ] && command -v dconf >/dev/null; then
+    LOG "Loading GNOME (dconf) settings…"
+    if [ "$DRY_RUN" = 0 ]; then
+      sed -e "s|@HOME@|$TARGET_HOME|g" -e "s|@USER@|$USER|g" \
+        "$REPO_DIR/home/.config/dconf/gnome-settings.ini" | dconf load /org/gnome/ || FAIL "dconf load"
+    else LOG "[dry-run] dconf load /org/gnome/"; fi
+  fi
+  VS_USER="$TARGET_HOME/.var/app/com.visualstudio.code/config/Code/User"
+  RUN mkdir -p "$VS_USER"
+  [ -f "$REPO_DIR/apps/vscode/settings.json" ] && RUN cp -a "$REPO_DIR/apps/vscode/settings.json" "$VS_USER/"
+  CODE_BIN=""
+  command -v code >/dev/null && CODE_BIN=code
+  [ -z "$CODE_BIN" ] && [ -x /var/lib/flatpak/exports/bin/com.visualstudio.code ] && CODE_BIN=/var/lib/flatpak/exports/bin/com.visualstudio.code
+  if [ -n "$CODE_BIN" ] && [ -f "$REPO_DIR/apps/vscode/extensions.txt" ]; then
+    while read -r ext; do
+      [ -n "$ext" ] && { RUN "$CODE_BIN" --install-extension "$ext" >/dev/null || FAIL "VS Code extension $ext"; }
+    done < <(read_list "$REPO_DIR/apps/vscode/extensions.txt")
+  else
+    FAIL "VS Code CLI not found; extensions not installed (list: apps/vscode/extensions.txt)"
+  fi
+  OO="$TARGET_HOME/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice"
+  if [ -d "$REPO_DIR/apps/onlyoffice" ]; then RUN mkdir -p "$OO"; RUN cp -a "$REPO_DIR/apps/onlyoffice/." "$OO/"; fi
 fi
 
-# VS Code / IntelliJ / ONLYOFFICE settings
-VS_USER="$HOME/.var/app/com.visualstudio.code/config/Code/User"
-RUN mkdir -p "$VS_USER"
-[ -f "$REPO_DIR/apps/vscode/settings.json" ] && RUN cp -a "$REPO_DIR/apps/vscode/settings.json" "$VS_USER/"
-[ -d "$REPO_DIR/apps/vscode/snippets" ] && RUN cp -a "$REPO_DIR/apps/vscode/snippets" "$VS_USER/"
-if command -v code >/dev/null && [ -f "$REPO_DIR/apps/vscode/extensions.txt" ]; then
-  while read -r ext; do [ -n "$ext" ] && RUN code --install-extension "$ext"; done \
-    < "$REPO_DIR/apps/vscode/extensions.txt"
-else LOG "VS Code extensions list: apps/vscode/extensions.txt (install via code CLI if available)."; fi
-JB="$HOME/.var/app/com.jetbrains.IntelliJ-IDEA-Community/config/JetBrains"
-if [ -d "$REPO_DIR/apps/intellij" ]; then
-  for prod in "$REPO_DIR/apps/intellij"/*/; do
-    RUN mkdir -p "$JB/$(basename "$prod")"
-    RUN cp -a "$prod/options" "$JB/$(basename "$prod")/"
-  done
-fi
-OO="$HOME/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice"
-if [ -d "$REPO_DIR/apps/onlyoffice" ]; then RUN mkdir -p "$OO"; RUN cp -a "$REPO_DIR/apps/onlyoffice/." "$OO/"; fi
-
-# ---------- 5. System pieces (sudo) ----------
+# ---------- 5. System pieces ----------
 if [ "$DO_SYSTEM" = 1 ]; then
-  LOG "System pieces need sudo: SDDM theme, lid-close, qylock helpers."
+  LOG "System pieces need sudo: SDDM theme+enable, lid-close, code wrapper, groups, shell."
   if confirm "Apply system pieces with sudo?"; then
     RUN sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d /etc/systemd/logind.conf.d
     RUN sudo cp -a "$REPO_DIR/system/sddm/themes/material-you-dark" /usr/share/sddm/themes/
-    RUN sudo cp -a "$REPO_DIR/system/sddm/10-theme.conf" /etc/sddm.conf.d/
-    RUN sudo cp -a "$REPO_DIR/system/systemd/logind-lid.conf" /etc/systemd/logind.conf.d/10-lid-ignore.conf
-    for f in "$REPO_DIR"/system/usr-local-bin/*; do
-      [ -f "$f" ] && RUN sudo install -m755 "$f" "/usr/local/bin/$(basename "$f")"
+    RUN sudo chown -R root:root /usr/share/sddm/themes/material-you-dark
+    RUN sudo install -m644 -o root -g root "$REPO_DIR/system/sddm/10-theme.conf" /etc/sddm.conf.d/10-theme.conf
+    RUN sudo install -m644 -o root -g root "$REPO_DIR/system/systemd/logind-lid.conf" /etc/systemd/logind.conf.d/10-lid-ignore.conf
+    RUN sudo install -m755 -o root -g root "$REPO_DIR/system/usr-local-bin/code" /usr/local/bin/code
+    # qylock helpers are archived history (quickshell absent, password-file
+    # design unsafe): deliberately NOT installed. See docs/PROBLEMS.md.
+    RUN sudo systemctl disable plasmalogin.service ly@tty2.service 2>/dev/null || true
+    RUN sudo systemctl enable sddm.service || FAIL "enable sddm"
+    for g in input video audio storage network; do
+      id -nG "$USER" | grep -qw "$g" || RUN sudo usermod -aG "$g" "$USER" || FAIL "group $g"
     done
-    # hotkeys.py reads keyboards via evdev -> input group
-    if ! id -nG "$USER" | grep -qw input; then
-      RUN sudo usermod -aG input "$USER"
-      LOG "Added $USER to 'input' group — log out/in for shortcuts daemon."
+    if ! getent passwd "$USER" | grep -q fish; then
+      if confirm "Set login shell to fish?"; then
+        RUN sudo chsh -s "$(command -v fish)" "$USER" || FAIL "chsh fish"
+      fi
     fi
   fi
 fi
 
 # ---------- 6. Services + caches ----------
-LOG "Enabling user services…"
-RUN systemctl --user daemon-reload
-RUN systemctl --user enable noctalia.service windowized-hotkeys.service
-RUN fc-cache -f >/dev/null 2>&1 || true
-LOG "NOTE: log out and back in (or reboot) for SDDM/lid/env changes."
+if [ "$CONFIG_ONLY" = 0 ]; then
+  LOG "Enabling user services…"
+  RUN systemctl --user daemon-reload || FAIL "daemon-reload"
+  for unit in noctalia.service windowized-hotkeys.service plasma-plasmashell.service; do
+    RUN systemctl --user enable "$unit" || FAIL "enable $unit"
+  done
+  RUN fc-cache -f >/dev/null 2>&1 || true
+  command -v update-desktop-database >/dev/null && RUN update-desktop-database "$TARGET_HOME/.local/share/applications" 2>/dev/null || true
+  command -v gtk-update-icon-cache >/dev/null && RUN gtk-update-icon-cache -q "$TARGET_HOME/.local/share/icons/hicolor" 2>/dev/null || true
+  command -v kbuildsycoca6 >/dev/null && RUN kbuildsycoca6 >/dev/null 2>&1 || true
+  command -v update-mime-database >/dev/null && RUN update-mime-database "$TARGET_HOME/.local/share/mime" 2>/dev/null || true
+fi
 
 # ---------- 7. Verify ----------
 LOG "Verification:"
-if [ "$DRY_RUN" = 1 ]; then LOG "[dry-run] verification skipped (nothing installed).";
-else verify || LOG "Some checks FAILED — see above. Backup: $BACKUP_DIR"; fi
-LOG "Done. Backup: $BACKUP_DIR  Rollback: ./uninstall.sh"
+if [ "$DRY_RUN" = 1 ]; then LOG "[dry-run] verification skipped."
+else verify || FAIL "verification checks"; fi
+LOG "Backup: $BACKUP_DIR  Rollback: ./uninstall.sh"
+if [ "${#FAILURES[@]}" -gt 0 ]; then
+  LOG "Finished WITH ${#FAILURES[@]} FAILURE(S):"
+  printf '[rice]   - %s\n' "${FAILURES[@]}"
+  exit 1
+fi
+LOG "Done. Reboot (or log out/in) for SDDM/lid/group/shell changes."
