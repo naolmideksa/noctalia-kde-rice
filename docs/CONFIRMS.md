@@ -20,11 +20,13 @@ Still needing his word — current behaviour was preserved as-is meanwhile:
    which does not exist on your PC. Plasma desktop uses
    `mywallpaper.jpg` (bundled, EXIF stripped). Bundled configs point
    at mywallpaper.jpg. Confirm, or supply the Unsplash file.
-4. **Globe wallpaper effect** — no floatingwallpaper plugin exists on
-   your PC (desktop wallpaper plugin is org.kde.image). The globe/
-   klockscreen look is presumed to come from quickshell-lockscreen +
-   Noctalia lockscreen widgets, both bundled as-is. Confirm what you
-   see vs what we bundled.
+4. ~~**Globe wallpaper effect**~~ RESOLVED 2026-12-25 by Naol: it is
+   his Earthrise Plasma lockscreen (script-built with Claude, latest
+   `earthrise-lockscreen-clock-adjusted.sh`, archived in
+   `scripts/downloads/`). Globe wallpaper, planet in front of the
+   clock, clock rises out from behind the globe, Material You input.
+   Installed result already bundled and verified identical to live.
+   No floatingwallpaper plugin involved.
 5. **Klassy role** — installed with macOS circle buttons, but active
    decoration is WindowizedBars. Both bundled as-is.
 6. **Cursor Inherits typo** — `~/.icons/default/index.theme` said

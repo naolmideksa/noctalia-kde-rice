@@ -16,8 +16,8 @@ C = confirm needed (CONFIRMS.md) · S = skipped with reason (SKIPPED.md)
 | Noctalia look exact (bar 25/radius 25, dock 75, Ayu/Osaka jade) | B* | settings.toml, location scrubbed, wallpaper path templated |
 | Noctalia single launch | B* | unit kept, autostart duplicate dropped |
 | Lockscreen + widgets + grace 10s | B | settings.toml [lockscreen], kscreenlockerrc |
-| klockscreen (quickshell-lockscreen + qylock) | B + C | home/.local/share/quickshell-lockscreen, home/.local/bin/qylock-* |
-| Globe wallpaper effect | C | no floatingwallpaper plugin exists; see CONFIRMS |
+| klockscreen (Earthrise Plasma lockscreen + quickshell-lockscreen + qylock) | B + C | home/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen (Earthrise installed result), home/.local/share/quickshell-lockscreen, home/.local/bin/qylock-*; source scripts in scripts/downloads/ |
+| Globe wallpaper effect | B | RESOLVED: Earthrise lockscreen — globe wallpaper, planet in front of clock (depth:true), clock rises out from behind globe; latest source scripts/downloads/earthrise-lockscreen-clock-adjusted.sh, installed result bundled as above. No floatingwallpaper plugin involved. |
 | Desktop/lockscreen wallpaper | B* + C | home/Pictures/mywallpaper.jpg EXIF-stripped; missing Unsplash file confirm |
 | SDDM theme material-you-dark + conf | B | system/sddm/ |
 | qylock greeter (system helpers) | B + C | system/usr-local-bin/, dormant without quickshell |
