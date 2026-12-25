@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator (Hypr)
+Exec=gnome-calculator
+Icon=org.gnome.Calculator
+NoDisplay=true
+Categories=Utility;

@@ -22,7 +22,6 @@ Behavior=MinimizeAll
 PinchGestureZoomEnabled=true
 
 [KWinScripts]
-windowized-shortcuts=true
 
 [Plugins]
 frozenappEnabled=false
@@ -50,8 +49,6 @@ ShadowSize=0
 Size=10
 UseNativeDecorationShadows=false
 
-[Script_windowized-shortcuts]
-Enabled=true
 
 [ShowDesktop]
 Behavior=MinimizeAll

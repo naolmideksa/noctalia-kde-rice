@@ -35,8 +35,8 @@ plugin=org.kde.plasma.private.systemtray
 [Containments][1][Wallpaper][org.kde.plasma.floatingwallpaper]
 ColorOffset=0
 ColorSource=2
-ImagePath=@HOME@/Pictures/vimal-s-GBg3jyGS-Ug-unsplash.jpg
-imagePath=@HOME@/Pictures/vimal-s-GBg3jyGS-Ug-unsplash.jpg
+ImagePath=@HOME@/Pictures/mywallpaper.jpg
+imagePath=@HOME@/Pictures/mywallpaper.jpg
 slideTimer=0
 wallpaperplugin=org.kde.image
 

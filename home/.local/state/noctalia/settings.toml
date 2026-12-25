@@ -253,7 +253,7 @@ font_family = "Adwaita Sans"
 password_style = "random"
 
     [shell.launcher]
-    pinned = [ "org.gnome.Nautilus", "kitty", "firefox" ]
+    pinned = [ "org.gnome.Nautilus", "kitty", ]
 
     [shell.panel]
     control_center_placement = "floating"
@@ -312,7 +312,7 @@ path = "@HOME@/Pictures/mywallpaper.jpg"
 [widget.active_window]
 anchor = true
 display = "icon_only"
-max_length = 35
+max_length = 40
 min_length = 0
 
 [widget.brightness]

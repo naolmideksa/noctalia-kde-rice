@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Hypr shot-full
-Exec=flameshot -f
+Exec=flameshot full
 NoDisplay=true

@@ -1,0 +1,3 @@
+#!/bin/bash
+# VS Code is the Flatpak; expose a code CLI (Naol live wrapper, root path dropped).
+exec /var/lib/flatpak/exports/bin/com.visualstudio.code "$@"

@@ -5,4 +5,3 @@ if status is-interactive
 end
 
 # opencode
-fish_add_path @HOME@/.opencode/bin

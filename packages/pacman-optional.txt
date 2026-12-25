@@ -1,0 +1,10 @@
+# Optional (servers/access tools/alt DMs): NOT installed by default. --with-optional installs.
+ly
+mariadb
+openssh
+papirus-icon-theme
+php
+php-fpm
+plasma-login-manager
+postgresql
+tailscale

@@ -1,0 +1,16 @@
+# Hardware/bootloader-specific: NOT installed by default. Review for your machine.
+alsa-firmware
+intel-media-driver
+intel-media-sdk
+intel-ucode
+lib32-mesa
+lib32-vulkan-intel
+limine
+limine-mkinitcpio-hook
+linux-cachyos
+linux-cachyos-headers
+linux-cachyos-lts
+linux-cachyos-lts-headers
+opencl-mesa
+sof-firmware
+vulkan-intel

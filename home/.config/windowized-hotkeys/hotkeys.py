@@ -36,6 +36,11 @@ pressed_keys = set()
 last_trigger = {}
 
 def log(msg):
+    try:
+        if os.path.getsize(LOG_FILE) > 1_000_000:
+            os.replace(LOG_FILE, LOG_FILE + ".old")
+    except OSError:
+        pass
     with open(LOG_FILE, "a") as f:
         f.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
 
@@ -59,7 +64,7 @@ def run_cmd(cmd):
 # ── KWin actions via QDBus ── #
 
 def kwin_close_window():
-    pass
+    run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.closeActiveWindow"])
 
 def kwin_minimize():
     run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.minimizeActiveWindow"])
@@ -127,13 +132,22 @@ def noctalia_session_menu():
 
 # ── App launches ── #
 
+def spawn_detached(cmd):
+    # GUI apps must not be killed by run_cmd's timeout.
+    try:
+        subprocess.Popen(cmd, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log(f"SPAWN: {' '.join(cmd)}")
+    except Exception as e:
+        log(f"SPAWN ERROR: {' '.join(cmd)} -> {e}")
+
 def open_terminal():
-    run_cmd(["kitty"])
+    spawn_detached(["kitty"])
 
 def open_file_manager():
-    run_cmd(["nautilus"])
+    spawn_detached(["nautilus"])
 
-# ── Screenshots (ffmpeg via XWayland) ── #
+# ── Screenshots (Flameshot, Wayland portal) ── #
 
 SCREENSHOT_DIR = os.path.expanduser("~/Pictures")
 os.makedirs(SCREENSHOT_DIR, exist_ok=True)
@@ -143,217 +157,68 @@ def _screenshot_path():
     return os.path.join(SCREENSHOT_DIR, f"Screenshot-{stamp}.png")
 
 def screenshot_region():
-    run_cmd(["ffmpeg", "-f", "x11grab", "-i", ":1", "-frames:v", "1", "-y", _screenshot_path()])
+    spawn_detached(["flameshot", "gui"])
 
 def screenshot_fullscreen():
-    run_cmd(["ffmpeg", "-f", "x11grab", "-i", ":1", "-frames:v", "1", "-y", _screenshot_path()])
+    spawn_detached(["flameshot", "full"])
 
 # ── Shortcut checker ── #
 
 def is_mod_pressed(mod_keys):
     return any(m in pressed_modifiers for m in mod_keys)
 
+def _mods():
+    m = set()
+    if any(k in pressed_modifiers for k in KMETA_KEYS): m.add("meta")
+    if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}): m.add("shift")
+    if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}): m.add("alt")
+    if is_mod_pressed({ecodes.KEY_LEFTCTRL, ecodes.KEY_RIGHTCTRL}): m.add("ctrl")
+    return m
+
 def check_shortcuts():
-    now = time.time()
-
-    # ── Window Controls ── #
-
-    # Alt + F4 → Close window
-    if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}) and ecodes.KEY_F4 in pressed_keys:
-        if debounce("alt_f4"):
-            kwin_close_window()
-
-    # Super + Q → Close window
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_Q in pressed_keys:
-        if debounce("meta_q"):
-            kwin_close_window()
-
-    # Super + Up / Page_Up → Maximize / Restore
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_UP in pressed_keys:
-        if debounce("meta_up"):
-            kwin_toggle_maximize()
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_PAGEUP in pressed_keys:
-        if debounce("meta_pageup"):
-            kwin_toggle_maximize()
-
-    # Super + Down / Page_Down → Minimize
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_DOWN in pressed_keys:
-        if debounce("meta_down"):
-            kwin_minimize()
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_PAGEDOWN in pressed_keys:
-        if debounce("meta_pagedown"):
-            kwin_minimize()
-
-    # Super + M → Toggle minimize
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_M in pressed_keys:
-        if debounce("meta_m"):
-            kwin_minimize()
-
-    # Super + Shift + M → Restore last minimized
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_M in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}):
-            if debounce("meta_shift_m"):
-                kwin_restore_last_minimized()
-
-    # Super + D → Show Desktop
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_D in pressed_keys:
-        if debounce("meta_d"):
-            kwin_show_desktop()
-
-    # Super + Backspace → Aero Shake (isolate active)
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_BACKSPACE in pressed_keys:
-        if debounce("meta_backspace"):
-            run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.isolateActiveWindow"])
-
-    # Super + Shift + P → Picture-in-Picture (log only)
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_P in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}):
-            if debounce("meta_shift_p"):
-                log("PiP: no native KWin equivalent")
-
-    # Super + Alt + P → Toggle Keep On Top
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_P in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}):
-            if debounce("meta_alt_p"):
-                kwin_toggle_keep_on_top()
-
-    # Super + F → Fullscreen toggle
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_F in pressed_keys:
-        if debounce("meta_f"):
-            kwin_toggle_fullscreen()
-
-    # ── Window Snapping ── #
-
-    # Super + Left → Snap Left
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_LEFT in pressed_keys:
-        if debounce("meta_left"):
-            run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowLeft"])
-
-    # Super + Right → Snap Right
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_RIGHT in pressed_keys:
-        if debounce("meta_right"):
-            run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowRight"])
-
-    # Super + Alt + Up → Top-Left
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_UP in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}):
-            if debounce("meta_alt_up"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopLeft"])
-
-    # Super + Alt + Right → Top-Right
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_RIGHT in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}):
-            if debounce("meta_alt_right"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopRight"])
-
-    # Super + Alt + Down → Bottom-Left
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_DOWN in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}):
-            if debounce("meta_shift_down"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"])
-
-    # Super + Alt + Left → Bottom-Right
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_LEFT in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}):
-            if debounce("meta_alt_left"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"])
-
-    # Keypad corners
-    if any(m in pressed_modifiers for m in KMETA_KEYS):
-        if ecodes.KEY_KP_HOME in pressed_keys:
-            if debounce("meta_kp_home"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopLeft"])
-        if ecodes.KEY_KP_PRIOR in pressed_keys:
-            if debounce("meta_kp_prior"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopRight"])
-        if ecodes.KEY_KP_END in pressed_keys:
-            if debounce("meta_kp_end"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"])
-        if ecodes.KEY_KP_NEXT in pressed_keys:
-            if debounce("meta_kp_next"):
-                run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"])
-
-    # ── Navigation & Apps ── #
-
-    # Alt + Tab / Super + Tab → Window Switcher & Overview
-    if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}) and ecodes.KEY_TAB in pressed_keys:
-        if debounce("alt_tab"):
-            kwin_toggle_overview()
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_TAB in pressed_keys:
-        if debounce("meta_tab"):
-            kwin_toggle_overview()
-
-    # Super + Space → Toggle Application Launcher
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_SPACE in pressed_keys:
-        if debounce("meta_space"):
-            noctalia_toggle_launcher()
-
-    # Alt + Space → Application Launcher
-    if is_mod_pressed({ecodes.KEY_LEFTALT, ecodes.KEY_RIGHTALT}) and ecodes.KEY_SPACE in pressed_keys:
-        if debounce("alt_space"):
-            noctalia_open_launcher()
-
-    # Super + Period → Emoji Picker
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_DOT in pressed_keys:
-        if debounce("meta_period"):
-            noctalia_emoji_picker()
-
-    # Super + W → Window Switcher / Overview
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_W in pressed_keys:
-        if debounce("meta_w"):
-            kwin_toggle_overview()
-
-    # Super + Enter → Terminal (Kitty)
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_ENTER in pressed_keys:
-        if debounce("meta_enter"):
-            open_terminal()
-
-    # Super + E → File Manager (Nautilus)
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_E in pressed_keys:
-        if debounce("meta_e"):
-            open_file_manager()
-
-    # Super + V → Clipboard History
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_V in pressed_keys:
-        if debounce("meta_v"):
-            noctalia_clipboard()
-
-    # Super + Shift + S → Snipping Tool (Area Screenshot)
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_S in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}):
-            if debounce("meta_shift_s"):
-                screenshot_region()
-
-    # Print → Snipping Tool (Area Screenshot)
-    if ecodes.KEY_PRINT in pressed_keys:
-        if debounce("print"):
-            screenshot_region()
-
-    # Super + A → Quick Settings / Control Center
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_A in pressed_keys:
-        if debounce("meta_a"):
-            noctalia_control_center()
-
-    # Super + N → Notification Center
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_N in pressed_keys:
-        if debounce("meta_n"):
-            noctalia_notifications()
-
-    # Super + Shift + W → Wallpaper Selector
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_W in pressed_keys:
-        if is_mod_pressed({ecodes.KEY_LEFTSHIFT, ecodes.KEY_RIGHTSHIFT}):
-            if debounce("meta_shift_w"):
-                noctalia_wallpaper_selector()
-
-    # Super + B → Toggle Top Bar
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_B in pressed_keys:
-        if debounce("meta_b"):
-            noctalia_toggle_top_bar()
-
-    # Super + L → Lock Screen
-    if any(m in pressed_modifiers for m in KMETA_KEYS) and ecodes.KEY_L in pressed_keys:
-        if debounce("meta_l"):
-            run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.lockScreen"])
+    # Exact-chord dispatch. Chords owned by kglobalshortcutsrc launchers
+    # (Meta+B/V/A/./E/N/Space/Return/Shift+S/Shift+W/W/Tab/L, Print,
+    # Alt+Space/Tab/F4) are NOT handled here — handling them in both
+    # places made panel toggles fire twice and cancel themselves.
+    mods = _mods()
+    def chord(want, key, name, fn):
+        if mods == want and key in pressed_keys and debounce(name):
+            fn()
+    M, MS, MA = {"meta"}, {"meta", "shift"}, {"meta", "alt"}
+    chord(M, ecodes.KEY_Q, "meta_q", kwin_close_window)
+    chord(M, ecodes.KEY_UP, "meta_up", kwin_toggle_maximize)
+    chord(M, ecodes.KEY_PAGEUP, "meta_pageup", kwin_toggle_maximize)
+    chord(M, ecodes.KEY_DOWN, "meta_down", kwin_minimize)
+    chord(M, ecodes.KEY_PAGEDOWN, "meta_pagedown", kwin_minimize)
+    chord(M, ecodes.KEY_M, "meta_m", kwin_minimize)
+    chord(MS, ecodes.KEY_M, "meta_shift_m", kwin_restore_last_minimized)
+    chord(M, ecodes.KEY_D, "meta_d", kwin_show_desktop)
+    chord(M, ecodes.KEY_BACKSPACE, "meta_backspace",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.isolateActiveWindow"]))
+    chord(MS, ecodes.KEY_P, "meta_shift_p", lambda: log("PiP: no native KWin equivalent"))
+    chord(MA, ecodes.KEY_P, "meta_alt_p", kwin_toggle_keep_on_top)
+    chord(M, ecodes.KEY_F, "meta_f", kwin_toggle_fullscreen)
+    chord(M, ecodes.KEY_LEFT, "meta_left",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowLeft"]))
+    chord(M, ecodes.KEY_RIGHT, "meta_right",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowRight"]))
+    chord(MA, ecodes.KEY_UP, "meta_alt_up",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopLeft"]))
+    chord(MA, ecodes.KEY_RIGHT, "meta_alt_right",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopRight"]))
+    # Preserved as-is: bottom-left is Meta+Shift+Down on Naol's PC.
+    chord(MS, ecodes.KEY_DOWN, "meta_shift_down",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"]))
+    chord(MA, ecodes.KEY_LEFT, "meta_alt_left",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"]))
+    chord(M, ecodes.KEY_KP_HOME, "meta_kp_home",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopLeft"]))
+    chord(M, ecodes.KEY_KP_PRIOR, "meta_kp_prior",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopRight"]))
+    chord(M, ecodes.KEY_KP_END, "meta_kp_end",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"]))
+    chord(M, ecodes.KEY_KP_NEXT, "meta_kp_next",
+          lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"]))
 
 def on_key(keycode, pressed):
     global pressed_modifiers, pressed_keys

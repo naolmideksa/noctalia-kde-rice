@@ -1,7 +1,4 @@
-[Session: saved at previous logout]
-clientId1=101b719a1a9101000179813330400000735760001
-count=1
-discardCommand1[$e]=
+[$e]=
 program1=vlc
 restartCommand1=vlc,-session,101b719a1a9101000179813330400000735760001_1798133388_232847
 restartStyleHint1=0
