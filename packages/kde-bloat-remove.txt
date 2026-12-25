@@ -31,3 +31,4 @@ yakuake
 filelight
 isoimagewriter
 kbackup
+klassy

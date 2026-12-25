@@ -1,52 +1,52 @@
-# Confirms needed from Naol (nothing silently decided)
+# Confirms — ALL RESOLVED by Naol (2026-12-25)
 
-Decision already made by Naol (2026-12-25): **include ALL apps/scripts,
-exclude personal stuff only, everything AS IS.**
+Governing principle (Naol): "I want the exact thing I have now on the
+pc. Exactly what it does now... I did a lot of things to finally be
+satisfied by the ones I have now and from what I installed I removed
+a lot of stuff too... exact things I have now."
 
-Still needing his word — current behaviour was preserved as-is meanwhile:
-
-1. **Super+Up / Super+Down** — you said disable maximize/minimize snap.
-   Your hotkeys.py maps Super+Up→maximize/restore, Super+Down→minimize,
-   and kglobalshortcutsrc has Meta+Up/Down = Quick Tile. Preserved
-   exactly as-is. Confirm: kill KDE Quick Tile only, keep Hypr actions?
-2. **qylock vs material-you-dark** — active SDDM theme is
-   material-you-dark (hand-installed). qylock greeter pieces +
-   quickshell-lockscreen (klockscreen) are bundled as-is; quickshell
-   itself is not installed on your PC, so qylock looks dormant.
-   Confirm intended login/lock look. Installer preserves active SDDM
-   theme and bundles qylock pieces without switching your login.
-3. **Wallpaper file missing** — Noctalia lockscreen/wallpaper and
-   kscreenlocker pointed at `~/Pictures/vimal-s-GBg3jyGS-Ug-unsplash.jpg`,
-   which does not exist on your PC. Plasma desktop uses
-   `mywallpaper.jpg` (bundled, EXIF stripped). Bundled configs point
-   at mywallpaper.jpg. Confirm, or supply the Unsplash file.
-4. ~~**Globe wallpaper effect**~~ RESOLVED 2026-12-25 by Naol: it is
-   his Earthrise Plasma lockscreen (script-built with Claude, latest
-   `earthrise-lockscreen-clock-adjusted.sh`, archived in
-   `scripts/downloads/`). Globe wallpaper, planet in front of the
-   clock, clock rises out from behind the globe, Material You input.
-   Installed result already bundled and verified identical to live.
-   No floatingwallpaper plugin involved.
-5. **Klassy role** — installed with macOS circle buttons, but active
-   decoration is WindowizedBars. Both bundled as-is.
-6. **Cursor Inherits typo** — `~/.icons/default/index.theme` said
-   `Inherits=Bibata-Modern-IceBibata-Modern-Ice` (concatenated).
-   Bundled copy corrected to `Bibata-Modern-Ice` (your intended
-   cursor, size 24). Confirm cursor actually showed as Bibata.
-7. **fontreal** — environment.d/fontreal.conf points at
-   `/usr/lib/fontreal`, which does not exist; no package owns it.
-   Env file bundled as-is (dormant). Where did fontreal come from?
-8. **Dodge bar height** — script uses 26, settings.toml thickness 25.
-   Both preserved as-is.
-9. **Spectacle references** — spectacle is deleted but Hypr launchers/
-   hotkeys referenced it. Bundled copies rewired spectacle→flameshot.
-   Confirm flameshot is the intended screenshot tool.
-10. **Duplicate Noctalia launch** — systemd unit + autostart both
-    launched it. Installer keeps the unit only.
-11. **ONLYOFFICE duplicate** — pacman onlyoffice-bin AND flatpak.
-    Both in package lists as-is; flatpak config bundled.
-12. **Hinting conflicts** — fontconfig hintnone vs GTK hintfull,
-    fonts.conf rgba=none vs conf.d rgba=rgb. All preserved as-is.
-13. **xsettingsd DecorationLayout** still advertises
-    minimize,maximize,close — preserved as-is, confirm stale.
-14. **Wallpaper/font licences** — see LICENCES.md before going public.
+1. **Super+Up/Down** — exact current behaviour. hotkeys.py +
+   Quick Tile preserved exactly as bundled. No change.
+2. **SDDM login** — material-you-dark confirmed (Naol: "I said
+   qylock but mybad. I meant sddm material you dark yes").
+   Installer keeps material-you-dark; qylock pieces/scripts remain
+   archived as history only, not the intended login.
+3. **Wallpaper** — use mywallpaper.jpg. Done (bundled, EXIF
+   stripped, configs point at it).
+4. **Globe effect** — Earthrise lockscreen, resolved earlier.
+5. **Klassy was a mistake** — REMOVED from installer package lists
+   (pacman-explicit + AUR), bundled klassyrc deleted, `klassy`
+   added to kde-bloat-remove.txt so the installer deletes it if
+   present. WindowizedBars stays.
+6. **Cursor** — "yeah whatever": corrected Bibata-Modern-Ice
+   size 24 kept.
+7. **Fonts/fontreal** — Naol doesn't know which tweak satisfied
+   him; wants the one he has now. Exact current font configs,
+   sizes and fontreal env preserved as bundled. No change.
+8. **Dodge height** — "the one I have now, I don't know which":
+   script 26 + settings 25 both preserved exactly (that is the
+   current behaviour).
+9. **Spectacle** — must be deleted by the repo ("spectacle is
+   ugly"); all shortcuts rewired to Flameshot (his screenshot
+   app). Verified: zero spectacle references in bundled
+   configs/launchers/hotkeys; spectacle is in the removal list.
+   (Docs + scripts/downloads archive mention it as history only.)
+10. **Noctalia double launch** — "do what's better": single
+    systemd user unit, autostart duplicate dropped.
+11. **ONLYOFFICE once** — Flatpak kept, pacman onlyoffice-bin
+    removed from installer list. Evidence: default document mime
+    handler is org.onlyoffice.desktopeditors.desktop (Flatpak id);
+    live config exists only under
+    ~/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice
+    (~/.config/onlyoffice does not exist). Its config stays bundled.
+12. **Font hinting** — rgba made rgb consistently
+    (fonts.conf rgba none -> rgb, matching conf.d 10-subpixel-rgb
+    and xsettingsd Xft/RGBA rgb). Other exact font settings
+    untouched.
+13. **Window buttons** — removed everywhere: xsettingsd
+    Gtk/DecorationLayout ":minimize,maximize,close" -> ":".
+14. **Licences** — Google Sans kept (Naol: open source); SF Pro /
+    SF Pro Display fonts REMOVED from bundle (unused; the sf-pro
+    dir only held an Inter.zip archive, Inter itself stays).
+    See LICENCES.md. Wallpaper licence still to confirm before
+    public.

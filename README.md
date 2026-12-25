@@ -4,7 +4,7 @@ Naol's KDE Plasma + Noctalia rice for **CachyOS** — the whole
 transformation, as-is: Noctalia bar/dock/launcher/lockscreen, dodge
 windows, WindowizedBars hyprbars titlebars on every window, no KDE
 panel/taskbar, right-click disabled, all shortcuts (hotkeys daemon +
-KWin scripts), klockscreen/qylock pieces, SDDM material-you-dark,
+KWin scripts), klockscreen (Earthrise), SDDM material-you-dark (the intended login; qylock pieces archived as history only),
 exact fonts/sizes/icons/cursor, GNOME alternatives, KDE bloat
 removed, and every app + config (personal data excluded).
 
@@ -35,7 +35,7 @@ backup install.sh made (packages are not auto-removed).
 
 - `home/` — mirrors `$HOME` (configs, scripts, themes, fonts, cursor,
   wallpaper); `@HOME@`/`@USER@` templated at install time.
-- `system/` — SDDM theme + conf, logind lid-close drop-in, qylock helpers.
+- `system/` — SDDM material-you-dark theme + conf, logind lid-close drop-in, qylock helpers (history, not the intended login).
 - `packages/` — pacman explicit, AUR, flatpak lists + KDE bloat removal list.
 - `apps/` — VS Code settings/extensions, IntelliJ options, ONLYOFFICE conf.
 - `docs/` — AUDIT, CHECKLIST, EXCLUSIONS, VERIFICATION, CONFIRMS,

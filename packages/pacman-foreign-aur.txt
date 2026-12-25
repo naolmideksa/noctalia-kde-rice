@@ -1,6 +1,5 @@
 ani-cli
 google-chrome
-klassy
 kwin-effect-rounded-corners-git
 python-retry
 python-timeout-decorator

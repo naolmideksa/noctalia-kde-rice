@@ -5,9 +5,10 @@ thing; public redistribution needs these checked:
 
 - **Wallpaper** mywallpaper.jpg — source/licence unknown. Confirm.
   (The missing vimal-s-…-unsplash.jpg would be Unsplash-licence.)
-- **Fonts in home/.local/share/fonts** (65M): Google Sans / Google
-  Sans Flex and SF Pro / SF Pro Display are proprietary (Google/Apple)
-  — do NOT redistribute publicly without rights. Inter (OFL),
+- **Fonts in home/.local/share/fonts**: SF Pro / SF Pro Display
+  REMOVED 2026-12-25 (Naol doesn't use them). Google Sans / Google
+  Sans Flex kept per Naol (he says open source) — verify exact
+  licence before public redistribution. Inter (OFL),
   Outfit (OFL), Font Awesome (free licences), Material Symbols
   (Apache-2.0) are generally redistributable with licence texts.
   Public option: fetch proprietary fonts at install time or drop them.
@@ -20,8 +21,8 @@ thing; public redistribution needs these checked:
   imports include Qt/SddmComponents shims).
 - **Noctalia** — installed via package, settings bundled only.
   Community palettes bundled (Osaka jade etc.) — check palette licences.
-- **CachyDark colour scheme, Klassy config** — config only; Klassy
-  itself via AUR.
+- **CachyDark colour scheme** — config only. (Klassy removed
+  2026-12-25: it was a mistake, not part of the rice.)
 - **Plasma shell local override**
   (home/.local/share/plasma/shells/org.kde.plasma.desktop) — KDE
   Plasma code, GPL/LGPL; keep SPDX headers (present).
