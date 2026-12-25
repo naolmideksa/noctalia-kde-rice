@@ -20,7 +20,7 @@ profile/session data is out. Friends log in with their own accounts.
   mimeinfo.cache, recently-used.xbel, user-places.xbel.
 - **muse / muse-bin** in ~/.local/bin — Muse's own binaries, not rice.
 - **SDDM session logs** (~/.local/share/sddm/*.log) — logs, not config.
-- **IntelliJ workspace/caches** — only options/*.xml settings bundled.
+- **IntelliJ workspace/caches** — no options dir exists live, nothing bundled.
 - **VS Code History/workspaceStorage/globalStorage** — settings.json,
   snippets and extension list bundled instead.
 - **opencode service/cli json** — may hold account state; AGENTS.md bundled.

@@ -35,9 +35,9 @@ backup install.sh made (packages are not auto-removed).
 
 - `home/` — mirrors `$HOME` (configs, scripts, themes, fonts, cursor,
   wallpaper); `@HOME@`/`@USER@` templated at install time.
-- `system/` — SDDM material-you-dark theme + conf, logind lid-close drop-in, qylock helpers (history, not the intended login).
+- `system/` — SDDM material-you-dark theme + conf, logind lid-close drop-in, code wrapper; qylock helpers archived, NOT installed.
 - `packages/` — pacman explicit, AUR, flatpak lists + KDE bloat removal list.
-- `apps/` — VS Code settings/extensions, IntelliJ options, ONLYOFFICE conf.
+- `apps/` — VS Code settings/extensions, ONLYOFFICE conf (IntelliJ: no options exist live, not bundled).
 - `docs/` — AUDIT, CHECKLIST, EXCLUSIONS, VERIFICATION, CONFIRMS,
   SKIPPED, LICENCES.
 

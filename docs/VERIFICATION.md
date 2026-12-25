@@ -33,7 +33,7 @@ C = confirm needed (CONFIRMS.md) · S = skipped with reason (SKIPPED.md)
 | Lid close no sleep | B | system/systemd/logind-lid.conf |
 | Fish + starship present, kitty/alacritty configs | B | home/.config/fish, kitty, alacritty |
 | All apps in package lists (explicit/AUR/flatpak, minus Klassy mistake + ONLYOFFICE pacman duplicate) | B* | packages/; ONLYOFFICE Flatpak only (mime default + live config evidence) |
-| App configs settings-only (micro, mpv, vlc, flameshot, waypaper, btop, nautilus, eog, VS Code, IntelliJ options, ONLYOFFICE; Klassy config removed as mistake) | B* | home/.config/*, apps/ |
+| App configs settings-only (micro, vlc, flameshot, waypaper, btop, eog, VS Code, ONLYOFFICE; mpv/nautilus/IntelliJ have no settings live; Klassy config removed as mistake) | B* | home/.config/*, apps/ |
 | Chrome/Telegram/Thunderbird/Spotify/Proton profiles | S | personal sessions; apps installed, see SKIPPED |
 | GNOME alternatives + dconf settings | B | packages + home/.config/dconf/gnome-settings.ini |
 | KDE bloat deletion list (incl. spectacle + klassy) | B | packages/kde-bloat-remove.txt, installer removes; zero spectacle refs in bundled configs, shortcuts rewired to Flameshot |

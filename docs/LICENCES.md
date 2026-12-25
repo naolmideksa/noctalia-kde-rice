@@ -6,7 +6,7 @@ thing; public redistribution needs these checked:
 - **Wallpaper** mywallpaper.jpg — source/licence unknown. Confirm.
   (The missing vimal-s-…-unsplash.jpg would be Unsplash-licence.)
 - **Fonts in home/.local/share/fonts**: SF Pro / SF Pro Display
-  REMOVED 2026-12-25 (Naol doesn't use them). Google Sans / Google
+  REMOVED 2026-12-25 (Naol doesn't use them). Google Sans is OFL per Google Fonts FAQ (2026), exact bundled files unverified — replace with official downloads + OFL.txt before public. Google Sans / Google
   Sans Flex kept per Naol (he says open source) — verify exact
   licence before public redistribution. Inter (OFL),
   Outfit (OFL), Font Awesome (free licences), Material Symbols
