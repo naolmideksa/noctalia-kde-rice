@@ -1,44 +1,47 @@
 # noctalia-kde-rice
 
-Naol's KDE Plasma + Noctalia rice, being turned into a repo that transforms
-a normal KDE (CachyOS first) into his exact setup — every small tweak, fix
-and quirk included, not just dotfiles.
+Naol's KDE Plasma + Noctalia rice for **CachyOS** — the whole
+transformation, as-is: Noctalia bar/dock/launcher/lockscreen, dodge
+windows, WindowizedBars hyprbars titlebars on every window, no KDE
+panel/taskbar, right-click disabled, all shortcuts (hotkeys daemon +
+KWin scripts), klockscreen/qylock pieces, SDDM material-you-dark,
+exact fonts/sizes/icons/cursor, GNOME alternatives, KDE bloat
+removed, and every app + config (personal data excluded).
 
-**Status: WORK IN PROGRESS — Phase 1 (deep audit) done, installer NOT done.**
-This repo is private until the audit, exclusion choices, secrets scan and
-licence checks are finished. Do not install from it yet.
+> **Status: work in progress, private.** Phase 1 audit + Phase 2
+> bundle/installer done. NOT yet tested on a fresh stock CachyOS KDE
+> install — that VM test is the next phase. Do not treat as proven
+> "absolutely same" until then. See docs/VERIFICATION.md,
+> docs/CONFIRMS.md, docs/SKIPPED.md, docs/LICENCES.md.
 
-## What this rice is
+## Install (stock CachyOS KDE, Plasma 6.8 Wayland)
 
-- KDE Plasma 6.8.4 on CachyOS (Wayland), with Noctalia 5.8.0 as the shell:
-  top bar + dock, launcher, control center, notifications, wallpaper,
-  lockscreen — no KDE panel/taskbar.
-- Hyprland-style window behaviour on KWin: universal hyprbars-like
-  titlebars (custom WindowizedBars Aurorae theme), dodge windows
-  (bar/dock auto-hide when a window touches them), Hyprland shortcuts
-  via a custom evdev hotkey daemon + KWin scripts.
-- KDE bloat removed (Dolphin, Konsole, Kate, Ark, Discover, …) and
-  replaced with GNOME alternatives (Nautilus, Eye of GNOME, Evince,
-  File Roller, GNOME Calculator/Text Editor/…).
-- Right-click menus disabled (desktop containment actions off,
-  decoration right-click menu off), no sleep on lid close,
-  SDDM + qylock greeter pieces, exact fonts/icons/cursor.
+```bash
+git clone https://github.com/naolmideksa/noctalia-kde-rice.git
+cd noctalia-kde-rice
+./install.sh --dry-run   # see everything it would do
+./install.sh             # backup, packages, bloat removal, configs,
+                         # system pieces (sudo), services, verify
+```
 
-## Docs
+Then log out and back in (SDDM theme, lid-close, input group for the
+shortcuts daemon, environment variables).
 
-- [docs/AUDIT.md](docs/AUDIT.md) — Phase 1 X-ray findings and the
-  behaviour → config/script/package/service dependency map.
-- [docs/EXCLUSIONS.md](docs/EXCLUSIONS.md) — app/script choice list.
-  Everything is included except what Naol marks exclude.
-- [docs/CHECKLIST.md](docs/CHECKLIST.md) — must-include checklist with
-  found / not-found status. Nothing ships until every item is signed off.
+Options: `--yes`, `--no-packages`, `--no-system`, `--keep-bloat`,
+`--verify-only`. Rollback: `./uninstall.sh` restores the timestamped
+backup install.sh made (packages are not auto-removed).
 
-## Roadmap
+## Layout
 
-1. ✅ Deep audit (this phase)
-2. ⏳ Naol marks app/script exclusions
-3. Bundle configs/scripts/assets (secrets + licence scan first)
-4. Installer: backup, install/remove packages, apply in order,
-   system-level pieces (SDDM, lid-close, fonts/icons/cursor),
-   rollback/uninstall
-5. Test on fresh stock CachyOS KDE (VM), then go public
+- `home/` — mirrors `$HOME` (configs, scripts, themes, fonts, cursor,
+  wallpaper); `@HOME@`/`@USER@` templated at install time.
+- `system/` — SDDM theme + conf, logind lid-close drop-in, qylock helpers.
+- `packages/` — pacman explicit, AUR, flatpak lists + KDE bloat removal list.
+- `apps/` — VS Code settings/extensions, IntelliJ options, ONLYOFFICE conf.
+- `docs/` — AUDIT, CHECKLIST, EXCLUSIONS, VERIFICATION, CONFIRMS,
+  SKIPPED, LICENCES.
+
+Personal stuff is never bundled: no logins, tokens, history,
+documents, account or location data. App settings ship as-is,
+sanitised. Chrome/Telegram/Thunderbird/Spotify/Proton profiles are
+skipped for that reason (apps still install) — see docs/SKIPPED.md.

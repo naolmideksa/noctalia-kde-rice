@@ -65,3 +65,11 @@ Legend: ✅ found & mechanism known · ⚠️ found, needs Naol confirm ·
 - [ ] Fresh stock CachyOS KDE test — ⏳
 - [ ] Naol sign-off item by item — ⏳
 - [ ] Go public — ⏳ only after all above
+
+## Phase 2 update (2026-12-25)
+Naol decision: include ALL apps/scripts, exclude personal stuff only,
+everything AS IS (explicit authorisation after safety-check stop).
+Bundled + installer + verification: see docs/VERIFICATION.md.
+Confirms still open: docs/CONFIRMS.md. Skipped with reasons:
+docs/SKIPPED.md. Licences before public: docs/LICENCES.md.
+Fresh-VM test still owed — not yet \"absolutely same\" proven.
