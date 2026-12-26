@@ -231,6 +231,14 @@ else
       cp -a "$src" "$dest"
     fi
   done
+  # Plasma shell override in home/ only carries lockscreen; its
+  # metadata.json shadows the system shell package, so fill the rest of
+  # contents/ from the system copy or plasmashell loads an empty URL.
+  SHELL_OVERRIDE="$TARGET_HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
+  if [ -f "$SHELL_OVERRIDE/metadata.json" ] && [ -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents ]; then
+    cp -a /usr/share/plasma/shells/org.kde.plasma.desktop/contents/. "$SHELL_OVERRIDE/contents/"
+    cp -a "$REPO_DIR/home/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/." "$SHELL_OVERRIDE/contents/lockscreen/"
+  fi
   # User dirs referenced by user-dirs.dirs
   mkdir -p "$TARGET_HOME"/{Desktop,Documents,Downloads,Music,Pictures,Projects,Videos}
 fi
