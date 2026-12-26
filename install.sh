@@ -219,6 +219,9 @@ else
   (cd "$REPO_DIR/home" && find . -type f -print0) | while IFS= read -r -d '' rel; do
     src="$REPO_DIR/home/$rel"; dest="$TARGET_HOME/${rel#./}"
     mkdir -p "$(dirname "$dest")"
+    # Never write through a pre-existing symlink (e.g. quickshell imports
+    # pointing at root-owned /usr/lib files): replace the link itself.
+    [ -L "$dest" ] && rm -f "$dest"
     if grep -Iq -e '@HOME@' -e '@USER@' "$src" 2>/dev/null; then
       tmp="$(mktemp "$(dirname "$dest")/.rice-tmp.XXXXXX")"
       sed -e "s|@HOME@|$TARGET_HOME|g" -e "s|@USER@|$USER|g" "$src" > "$tmp"
