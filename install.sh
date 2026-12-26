@@ -143,6 +143,15 @@ if [ "$DO_PACKAGES" = 1 ]; then
   RUN sudo pacman -Syu --noconfirm || FAIL "pacman -Syu"
   mapfile -t PKGS < <(comm -23 <(read_list "$REPO_DIR/packages/pacman-explicit.txt" | sort) \
                                <(read_list "$REPO_DIR/packages/pacman-foreign-aur.txt" | sort))
+  # AUR helpers ship as -bin variants on stock CachyOS; they conflict with
+  # the source packages in the list and --noconfirm defaults to keeping them.
+  for binpkg in yay-bin paru-bin; do
+    base="${binpkg%-bin}"
+    if pacman -Qq "$binpkg" >/dev/null 2>&1 && printf '%s\n' "${PKGS[@]}" | grep -qx "$base"; then
+      LOG "Removing $binpkg (conflicts with $base in package list)…"
+      RUN sudo pacman -Rns --noconfirm "$binpkg" || FAIL "remove $binpkg"
+    fi
+  done
   LOG "Installing ${#PKGS[@]} repo packages…"
   if ! RUN sudo pacman -S --needed --noconfirm "${PKGS[@]}"; then
     FAIL "core pacman packages"
