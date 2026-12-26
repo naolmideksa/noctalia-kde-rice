@@ -172,3 +172,42 @@ install can prove it. Nothing here claims "absolutely same" until VM test.
    timezone/locale setting, Klassy removal from his own PC,
    rounded-corners pin.
 4. Full pacman -Qkk scan.
+
+## First real install (Nesr, 2026-12-26) — fixed in installer
+
+Real-hardware install from CachyOS Hyprland, KDE added, rice deployed,
+verify 23/23, Hyprland/GNOME/greetd removed after. Bugs found live:
+
+- Packages dropped from repos (`python-retry`, `python-timeout-decorator`)
+  abort the whole core transaction. Moved to AUR list; installer now
+  pre-checks resolution with `pacman -S --print` before installing.
+- Stock `yay-bin`/`paru-bin` conflict with source helpers; `--noconfirm`
+  defaults to keeping them. Installer removes `-bin` first.
+- `--needed` does not mark pre-installed deps explicit, so recursive
+  `plasma-meta` removal cascaded and deleted Plasma. Installer marks core
+  explicit and removes metas non-recursively.
+- Flatpak/AUR loops reading lists from stdin: the child eats the rest of
+  the list. All loop children get `</dev/null`.
+- Deploy writing through pre-existing symlinks (quickshell QML imports
+  pointing at root-owned /usr/lib) = permission denied. Installer replaces
+  destination symlinks instead.
+- Plasma shell override only carries lockscreen but its `metadata.json`
+  shadows the system shell package: "problem loading QUrl("")" + stock
+  panel returns. Installer fills contents/ from the system copy.
+- `hotkeys.py` used `KEY_KP_HOME` etc, absent in python-evdev 2.0; daemon
+  crashed on keypress. Now KEY_KP7/9/1/3.
+- Appletsrc activity UUID is machine-specific; mismatch recreates stock
+  panel. Installer rewrites it from kactivitymanagerdrc.
+- Stock scale can be 1.35; rice is captured at scale 1. Installer sets
+  eDP-1 scale 1 when a Wayland session is present.
+- `cachyos-hypr-noctalia` meta depends on Dolphin; bloat removal must
+  remove that meta first.
+- `plasma-fallback-session-restore` autostart races Wayland and crashes;
+  disabled via Hidden autostart override in home/.
+- Big Flatpaks (IntelliJ/Spotify/OnlyOffice/VS Code) made install crawl on
+  slow networks. Removed from flatpak list and dock pins; VS Code is the
+  pacman `visual-studio-code-bin` (`com.microsoft.VSCode` pin). Only
+  Snapshot remains as Flatpak.
+- Automation: `--yes` runs prompt-free after sudo, `--remove-old-desktops`
+  removes Hyprland/GNOME/greetd after verify, `--skip-extensions` skips
+  VS Code extensions, preflight warns on AC/disk, banner + step progress.

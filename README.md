@@ -43,5 +43,16 @@ backup install.sh made (packages are not auto-removed).
 
 Personal stuff is never bundled: no logins, tokens, history,
 documents, account or location data. App settings ship as-is,
-sanitised. Chrome/Telegram/Thunderbird/Spotify/Proton profiles are
+sanitised. Chrome/Telegram/Thunderbird/Proton profiles are
 skipped for that reason (apps still install) — see docs/SKIPPED.md.
+
+## Automated install
+
+```bash
+./install.sh --yes --remove-old-desktops
+```
+
+Prompt-free after sudo password. Removes Hyprland/GNOME/greetd sessions
+after verification. Big Flatpaks (IntelliJ/Spotify/OnlyOffice) are not
+installed; only GNOME Snapshot. Add `--skip-extensions` to skip VS Code
+extensions.

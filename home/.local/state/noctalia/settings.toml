@@ -66,10 +66,7 @@ pinned = [
     "org.gnome.Nautilus",
     "kitty",
     "google-chrome",
-    "com.visualstudio.code",
-    "com.jetbrains.IntelliJ-IDEA-Community",
-    "com.spotify.Client",
-    "org.onlyoffice.desktopeditors",
+    "com.microsoft.VSCode",
     "org.mozilla.Thunderbird",
     "org.telegram.desktop"
 ]
