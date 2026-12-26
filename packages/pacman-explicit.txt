@@ -81,7 +81,6 @@ github-cli
 glances
 gnome-calculator
 gnome-characters
-gnome-control-center
 gnome-logs
 gnome-photos
 gnome-screenshot
@@ -262,7 +261,6 @@ which
 wireplumber
 wl-clipboard
 wpa_supplicant
-xampp
 xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-desktop-portal-kde

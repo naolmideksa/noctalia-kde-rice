@@ -100,6 +100,8 @@ verify() {
       check "SDDM theme"           "test -d /usr/share/sddm/themes/material-you-dark"
       check "SDDM is display manager" "readlink /etc/systemd/system/display-manager.service | grep -q sddm"
     fi
+    check "Plasma shell contents complete" "test -f '$TARGET_HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/views/Desktop.qml' -o -d '$TARGET_HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/views'"
+    check "Fallback restore autostart off" "grep -q Hidden=true '$TARGET_HOME/.config/autostart/org.kde.plasma-fallback-session-restore.desktop'"
     if [ "$REMOVE_BLOAT" = 1 ]; then
       check "Dolphin absent"       "! pacman -Qq dolphin"
       check "Discover absent"      "! pacman -Qq discover"
@@ -112,6 +114,21 @@ verify() {
 if [ "$VERIFY_ONLY" = 1 ]; then verify; exit $?; fi
 
 BANNER
+printf '%s' "$C_DIM"
+  cat <<'EOF'
+  ╭──────────────────────────────────────────────────────────────╮
+  │ ● 10:24   ░░░░░░░░░░  Noctalia bar      dodge windows  ▓▓▓  │
+  │ ╭────────────────────────╮  ╭────────────────────────╮       │
+  │ │ ● ● ●  WindowizedBars  │  │ ● ● ●  hyprbars        │       │
+  │ │                        │  │      no CSD anywhere   │       │
+  │ ╰────────────────────────╯  ╰────────────────────────╯       │
+  │        Earthrise lockscreen · SDDM · 12h LockClock           │
+  │     ╭──────────────────────────────────────────────────╮     │
+  │     │  ▣  ▣  ▣  ▣  ▣  ▣      Noctalia dock             │     │
+  │     ╰──────────────────────────────────────────────────╯     │
+  ╰──────────────────────────────────────────────────────────────╯
+EOF
+printf '%s' "$C_R"
 LOG "Naol's KDE + Noctalia rice installer"
 LOG "Repo: $REPO_DIR  Target: $TARGET_HOME  Dry-run: $DRY_RUN  Config-only: $CONFIG_ONLY"
 grep -qi cachyos /etc/os-release 2>/dev/null || LOG "WARNING: not CachyOS — packages may differ."
@@ -151,7 +168,6 @@ if [ "$DRY_RUN" = 0 ]; then
   (cd "$REPO_DIR/home" && find . \( -type f -o -type l \) -print0) |
     while IFS= read -r -d '' rel; do backup_path "$TARGET_HOME/${rel#./}"; done
   backup_path "$TARGET_HOME/.config/Code/User/settings.json"
-  backup_path "$TARGET_HOME/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice"
   if [ "$DO_SYSTEM" = 1 ]; then
     for p in /etc/sddm.conf.d/10-theme.conf /etc/systemd/logind.conf.d/10-lid-ignore.conf \
              /usr/share/sddm/themes/material-you-dark /usr/local/bin/code; do backup_path "$p"; done
@@ -173,6 +189,13 @@ if [ "$DO_PACKAGES" = 1 ]; then
     trap 'kill $KEEPALIVE 2>/dev/null' EXIT
   fi
   STEP "Packages"
+  if ! pacman -Qq plasma-desktop >/dev/null 2>&1; then
+    LOG "Plasma not installed (Hyprland start?): staging KDE first, like Naol did."
+    RUN sudo pacman -Syu --needed --noconfirm plasma-meta konsole dolphin </dev/null || FAIL "KDE staging install"
+    LOG "KDE staged. Reboot, pick Plasma (Wayland) at SDDM, log in, re-run installer."
+    LOG "Hyprland stays as escape hatch until rice verifies."
+    exit 0
+  fi
   LOG "Full system upgrade first (no partial upgrades)…"
   RUN sudo pacman -Syu --noconfirm || FAIL "pacman -Syu"
   mapfile -t PKGS < <(comm -23 <(read_list "$REPO_DIR/packages/pacman-explicit.txt" | sort) \
@@ -317,8 +340,6 @@ if [ "$CONFIG_ONLY" = 0 ]; then
   else
     FAIL "VS Code CLI not found; extensions not installed (list: apps/vscode/extensions.txt)"
   fi
-  OO="$TARGET_HOME/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice"
-  if [ -d "$REPO_DIR/apps/onlyoffice" ]; then RUN mkdir -p "$OO"; RUN cp -a "$REPO_DIR/apps/onlyoffice/." "$OO/"; fi
 fi
 
 # ---------- 5. System pieces ----------
@@ -334,7 +355,7 @@ if [ "$DO_SYSTEM" = 1 ]; then
     RUN sudo install -m755 -o root -g root "$REPO_DIR/system/usr-local-bin/code" /usr/local/bin/code
     # qylock helpers are archived history (quickshell absent, password-file
     # design unsafe): deliberately NOT installed. See docs/PROBLEMS.md.
-    RUN sudo systemctl disable plasmalogin.service ly@tty2.service 2>/dev/null || true
+    RUN sudo systemctl disable plasmalogin.service ly@tty2.service greetd.service 2>/dev/null || true
     RUN sudo systemctl enable sddm.service || FAIL "enable sddm"
     for g in input video audio storage network; do
       id -nG "$USER" | grep -qw "$g" || RUN sudo usermod -aG "$g" "$USER" || FAIL "group $g"
@@ -385,4 +406,5 @@ if [ "${#FAILURES[@]}" -gt 0 ]; then
   printf '[rice]   - %s\n' "${FAILURES[@]}"
   exit 1
 fi
+printf '%s%s  ✓ RICE SERVED%s  reboot, login Plasma, enjoy.\n' "$C_B" "$C_ACC" "$C_R"
 LOG "Done. Reboot (or log out/in) for SDDM/lid/group/shell changes."

@@ -8,13 +8,16 @@ KWin scripts), klockscreen (Earthrise), SDDM material-you-dark (the intended log
 exact fonts/sizes/icons/cursor, GNOME alternatives, KDE bloat
 removed, and every app + config (personal data excluded).
 
-> **Status: work in progress, private.** Phase 1 audit + Phase 2
-> bundle/installer done. NOT yet tested on a fresh stock CachyOS KDE
-> install — that VM test is the next phase. Do not treat as proven
-> "absolutely same" until then. See docs/VERIFICATION.md,
-> docs/CONFIRMS.md, docs/SKIPPED.md, docs/LICENCES.md.
+> **Status: proven on real hardware (2026-12-26).** Installed from
+> CachyOS Hyprland on a second laptop: KDE staged, rice deployed,
+> verify 23/23, Hyprland/GNOME/greetd removed after. Every bug found
+> live is fixed in the installer and logged in docs/PROBLEMS.md.
 
-## Install (stock CachyOS KDE, Plasma 6.8 Wayland)
+## Install (CachyOS KDE or Hyprland, Plasma 6.8 Wayland)
+
+From Hyprland the installer stages KDE first, then tells you to reboot,
+login Plasma, and re-run it. Hyprland stays as escape hatch until the
+rice verifies, then `--remove-old-desktops` removes it.
 
 ```bash
 git clone https://github.com/naolmideksa/noctalia-kde-rice.git
@@ -28,7 +31,7 @@ Then log out and back in (SDDM theme, lid-close, input group for the
 shortcuts daemon, environment variables).
 
 Options: `--yes`, `--no-packages`, `--no-system`, `--keep-bloat`,
-`--verify-only`. Rollback: `./uninstall.sh` restores the timestamped
+`--verify-only`, `--remove-old-desktops`, `--skip-extensions`. Rollback: `./uninstall.sh` restores the timestamped
 backup install.sh made (packages are not auto-removed).
 
 ## Layout
@@ -37,7 +40,7 @@ backup install.sh made (packages are not auto-removed).
   wallpaper); `@HOME@`/`@USER@` templated at install time.
 - `system/` — SDDM material-you-dark theme + conf, logind lid-close drop-in, code wrapper; qylock helpers archived, NOT installed.
 - `packages/` — pacman explicit, AUR, flatpak lists + KDE bloat removal list.
-- `apps/` — VS Code settings/extensions, ONLYOFFICE conf (IntelliJ: no options exist live, not bundled).
+- `apps/` — VS Code settings/extensions.
 - `docs/` — AUDIT, CHECKLIST, EXCLUSIONS, VERIFICATION, CONFIRMS,
   SKIPPED, LICENCES.
 
