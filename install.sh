@@ -158,6 +158,9 @@ if [ "$DO_PACKAGES" = 1 ]; then
     LOG "Core package install failed — aborting before config deploy."
     exit 1
   fi
+  # --needed does not mark pre-installed deps explicit; without this the
+  # bloat stage's recursive meta removal takes Plasma itself with it.
+  RUN sudo pacman -D --asexplicit "${PKGS[@]}" || FAIL "mark core packages explicit"
   if [ "$WITH_OPTIONAL" = 1 ]; then
     mapfile -t OPT < <(read_list "$REPO_DIR/packages/pacman-optional.txt")
     RUN sudo pacman -S --needed --noconfirm "${OPT[@]}" || FAIL "optional packages"
@@ -170,13 +173,13 @@ if [ "$DO_PACKAGES" = 1 ]; then
   [ -z "$HELPER" ] && command -v yay >/dev/null && HELPER=yay
   if [ -n "$HELPER" ]; then
     while read -r p; do
-      [ -n "$p" ] && { RUN "$HELPER" -S --needed --noconfirm "$p" || FAIL "AUR package $p"; }
+      [ -n "$p" ] && { RUN "$HELPER" -S --needed --noconfirm "$p" </dev/null || FAIL "AUR package $p"; }
     done < <(read_list "$REPO_DIR/packages/pacman-foreign-aur.txt")
   else FAIL "no paru/yay for AUR packages"; fi
   LOG "Installing Flatpak apps (user scope)…"
   RUN flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || FAIL "flathub remote"
   while read -r app; do
-    [ -n "$app" ] && { RUN flatpak install --user -y flathub "$app" || FAIL "flatpak $app"; }
+    [ -n "$app" ] && { RUN flatpak install --user -y flathub "$app" </dev/null || FAIL "flatpak $app"; }
   done < <(read_list "$REPO_DIR/packages/flatpak-apps.txt")
 fi
 
@@ -187,7 +190,7 @@ if [ "$REMOVE_BLOAT" = 1 ]; then
               kde-network-meta kde-multimedia-meta kde-graphics-meta kde-education-meta kde-games-meta; do
     if pacman -Qq "$meta" >/dev/null 2>&1; then
       LOG "Removing meta package $meta (it pulls KDE bloat back in)…"
-      RUN sudo pacman -Rns --noconfirm "$meta" || FAIL "remove meta $meta"
+      RUN sudo pacman -Rn --noconfirm "$meta" || FAIL "remove meta $meta"
     fi
   done
   while read -r p; do
