@@ -2,3 +2,5 @@ ani-cli
 google-chrome
 kwin-effect-rounded-corners-git
 xampp
+python-retry
+python-timeout-decorator

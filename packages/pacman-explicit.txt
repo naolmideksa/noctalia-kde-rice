@@ -215,8 +215,6 @@ python-pymongo
 python-pyqt6
 python-pytest
 python-regex
-python-retry
-python-timeout-decorator
 python-yaml
 qqc2-breeze-style
 qt6-tools
