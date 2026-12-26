@@ -211,13 +211,13 @@ def check_shortcuts():
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"]))
     chord(MA, ecodes.KEY_LEFT, "meta_alt_left",
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"]))
-    chord(M, ecodes.KEY_KP_HOME, "meta_kp_home",
+    chord(M, ecodes.KEY_KP7, "meta_kp_home",
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopLeft"]))
-    chord(M, ecodes.KEY_KP_PRIOR, "meta_kp_prior",
+    chord(M, ecodes.KEY_KP9, "meta_kp_prior",
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowTopRight"]))
-    chord(M, ecodes.KEY_KP_END, "meta_kp_end",
+    chord(M, ecodes.KEY_KP1, "meta_kp_end",
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomLeft"]))
-    chord(M, ecodes.KEY_KP_NEXT, "meta_kp_next",
+    chord(M, ecodes.KEY_KP3, "meta_kp_next",
           lambda: run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.kwin.snapWindowBottomRight"]))
 
 def on_key(keycode, pressed):
