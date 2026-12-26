@@ -33,6 +33,11 @@ Rectangle {
     }
     
     readonly property string sansFont: customFont.name !== "" ? customFont.name : "Roboto, Inter, sans-serif"
+    FontLoader {
+        id: clockFont
+        source: "font/clock.ttf"
+    }
+    readonly property string clockFontFamily: clockFont.name !== "" ? clockFont.name : sansFont
 
     ListView {
         id: sessionHelper
@@ -134,7 +139,7 @@ Rectangle {
                 repeat: true
                 onTriggered: {
                     let d = new Date();
-                    hText.text = Qt.formatTime(d, "hh");
+                    hText.text = Qt.formatTime(d, "hh AP").substring(0, 2);
                     mText.text = Qt.formatTime(d, "mm");
                     dateChipText.text = Qt.formatDate(d, "dddd, MMM d").toUpperCase();
                 }
@@ -146,19 +151,17 @@ Rectangle {
                 
                 Text {
                     id: hText
-                    text: Qt.formatTime(new Date(), "hh")
-                    font.family: root.sansFont
+                    text: Qt.formatTime(new Date(), "hh AP").substring(0, 2)
+                    font.family: root.clockFontFamily
                     font.pixelSize: 140 * s
-                    font.weight: Font.Bold
                     color: "#E6E1E5"
                 }
                 
                 Text {
                     id: mText
                     text: Qt.formatTime(new Date(), "mm")
-                    font.family: root.sansFont
+                    font.family: root.clockFontFamily
                     font.pixelSize: 140 * s
-                    font.weight: Font.Bold
                     color: "#CBC2DB"
                 }
             }

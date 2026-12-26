@@ -71,7 +71,7 @@ Item {
         property real lift: 0
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.315 - baselineOffset + lift   // the planet covers the lower part
-        text: Qt.formatTime(root.now, "HH:mm")
+        text: Qt.formatTime(root.now, "hh:mm AP").substring(0, 5)
         color: "white"
         renderType: Text.NativeRendering   // sharp edges at huge sizes
         font { family: clockFont.name; pixelSize: root.height * 0.2624; letterSpacing: -root.height * 0.014 }
